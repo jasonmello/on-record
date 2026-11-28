@@ -75,6 +75,9 @@ Shared building blocks; reuse them before making new ones.
 - **`FloatTip`**: pointer-following tooltip portalled to `body`; dismisses on scroll and hides when its chapter goes offstage.
 - **`ReadingGuide`**: a one-line takeaway from the visitor's data, then a key with a 28×16 glyph per mark.
 - **Empty state**: `.empty`, dashed `--line-strong` border, muted centered text.
+- **`FilterBar`** (`src/components/FilterBar.tsx`): the row under the top bar that narrows every chart at once: an app picker, a month picker for the picked year, and an "Only {artist} ×" chip that clears the artist filter. Each control shows only when it has something to offer, and the bar renders nothing when none does. Pickers are native `<select>`s styled like the top bar's (`.topbar__select`, 34px high); an app that would leave the page empty is disabled, never hidden. The top bar and filter bar share one sticky wrapper (`.dash__bars`, `z-index: 40`); on the phone deck the wrapper stops sticking and the filter bar scrolls sideways on its own row (`.dash.is-cards .filterbar`).
+- **Row actions in The Charts** (`src/components/TopCharts.tsx`): "Only" and "Hide" are small `.chart-hide` pills (`--faint` ink, `--line` border, `0.75rem`) that wait until the row is hovered when there's a mouse. "Only" narrows the whole page to that artist; both disappear while an artist is shown alone, since the filter bar's chip clears it.
+- **`AppTable`** (`src/components/AppTable.tsx`): Liner Notes' table, listening per year (or per month for a single year) with a column per app when there is more than one (marked "(est.)" where durations are estimated) and a total. It follows every filter, uses a screen-reader `<caption>`, and writes `–` for an empty cell.
 
 ## Motion
 
