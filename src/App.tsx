@@ -243,15 +243,22 @@ function Page({ locale }: { locale: Locale }) {
             )}
           </span>
         </summary>
-        <p className="how-to__note">
-          <a href={TUTORIAL[locale]}>
-            {tr(
-              'The step-by-step tutorial, with what to do when the files arrive',
-              'O tutorial passo a passo, com o que fazer quando os arquivos chegarem',
-            )}
-          </a>
-        </p>
-        <DataSteps base="" home={pt ? 'na capa acima' : 'on the sleeve above'} />
+        <DataSteps
+          base=""
+          home={pt ? 'na capa acima' : 'on the sleeve above'}
+          between={
+            <a className="how-to__tutorial" href={TUTORIAL[locale]}>
+              <span>
+                <strong>{tr('Step-by-step tutorial', 'Tutorial passo a passo')}</strong>
+                {tr(
+                  'Every app, plus what to do when the files arrive and how to add them from a phone.',
+                  'Todos os apps, o que fazer quando os arquivos chegarem e como adicionar pelo celular.',
+                )}
+              </span>
+              <span aria-hidden="true">→</span>
+            </a>
+          }
+        />
         <p className="how-to__note">
           {pt ? (
             <>

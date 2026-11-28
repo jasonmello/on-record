@@ -47,6 +47,7 @@ const MAX_ARTISTS = 60
 const MOD = LAUNCH_KEY.startsWith('⌘') ? '⌘' : 'Ctrl '
 
 const SOURCE = 'https://github.com/CarsonGodwin/on-record'
+const FORK = 'https://github.com/jasonmello/on-record'
 
 interface Props extends YearsProps {
   mode: LauncherMode | null
@@ -606,18 +607,31 @@ function LauncherPage({ mode, onBack }: { mode: 'help' | 'about'; onBack: () => 
               <a href="https://github.com/CarsonGodwin" target="_blank" rel="noreferrer">
                 Carson Godwin
               </a>
+              {tr('. YouTube Music, the filters and the Portuguese version are by ', '. O YouTube Music, os filtros e a versão em português são de ')}
+              <a href="https://github.com/jasonmello" target="_blank" rel="noreferrer">
+                Jason Mello
+              </a>
               .
             </p>
             <h3>{tr('Source code', 'Código-fonte')}</h3>
             <p>
+              <a href={FORK} target="_blank" rel="noreferrer">
+                github.com/jasonmello/on-record
+              </a>
+              {tr(', based on ', ', baseado em ')}
               <a href={SOURCE} target="_blank" rel="noreferrer">
                 github.com/CarsonGodwin/on-record
               </a>
             </p>
             <h3>{tr('License', 'Licença')}</h3>
             <p>
-              <a href={`${SOURCE}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+              {tr('The original app is under the ', 'O app original está sob a licença ')}
+              <a href={`${FORK}/blob/main/LICENSE-MIT`} target="_blank" rel="noreferrer">
                 MIT
+              </a>
+              {tr(", and Jason Mello's additions under the ", '; o que Jason Mello acrescentou, sob a ')}
+              <a href={`${FORK}/blob/main/LICENSE-POLYFORM-STRICT.md`} target="_blank" rel="noreferrer">
+                PolyForm Strict 1.0.0
               </a>
               {tr(
                 '. The bundled fonts (Bricolage Grotesque, Instrument Serif, JetBrains Mono) are under the SIL Open Font License 1.1.',

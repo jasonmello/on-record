@@ -1,21 +1,20 @@
-MIT License
+This repository holds work under two licenses.
 
-Copyright (c) 2026 Carson Godwin
+1. The original My Listening Record, by Carson Godwin
+   (https://github.com/CarsonGodwin/on-record), up to and including commit
+   0d1d786, is under the MIT License. Its full text and copyright notice are in
+   LICENSE-MIT. That code stays under MIT wherever it appears in this
+   repository, and anyone may use it on those terms.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+2. Everything Jason Mello added or changed after commit 0d1d786 (YouTube Music
+   support, the app, artist and month filters, the Portuguese translation, the
+   data tutorial, the Last.fm header format and everything that follows) is
+   under the PolyForm Strict License 1.0.0. Its full text is in
+   LICENSE-POLYFORM-STRICT.md. In short: you may use it for personal and other
+   noncommercial purposes, but you may not distribute it or make changes or new
+   works based on it.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+   Required Notice: Copyright (c) 2026 Jason Mello (https://github.com/jasonmello)
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+The commit history shows which license covers each change. For any use the
+PolyForm Strict License doesn't allow, ask Jason Mello for permission.

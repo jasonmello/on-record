@@ -1,6 +1,7 @@
 import type { Bins, RaceData } from '../data/insights'
 import { formatDate, formatHours, formatMonthShort } from '../lib/format'
 import { plural, tr } from '../lib/i18n'
+import { SITE_HOST } from '../lib/pages'
 import { colorFor } from '../lib/palette'
 import { clip, fit } from './posterShared'
 import { DISPLAY } from './record'
@@ -209,7 +210,7 @@ export function makeRaceFilm({ bins, race, colors, covers }: RaceScene): RaceFil
     ctx.textBaseline = 'alphabetic'
     ctx.fillStyle = 'rgba(244, 241, 234, 0.34)'
     ctx.font = font(600, 2.6 * u)
-    ctx.fillText('mylisteningrecord', W / 2, H - 6 * u)
+    ctx.fillText(SITE_HOST, W / 2, H - 6 * u)
     ctx.restore()
   }
 

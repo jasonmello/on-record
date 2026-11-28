@@ -2,7 +2,7 @@
   "name": "on-record",
   "private": true,
   "version": "0.0.0",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,7 +20,8 @@
     "jszip": "^3.10.2",
     "mediabunny": "^1.65.0",
     "react": "^19.2.8",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "simple-icons": "^16.38.1"
   },
   "devDependencies": {
     "@types/d3-force": "^3.0.10",

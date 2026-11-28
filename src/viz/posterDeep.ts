@@ -1,6 +1,7 @@
 import { WEAR_MAX, fromDayNumber } from '../data/stats'
 import { formatDate, formatNumber } from '../lib/format'
 import { isPt, tr } from '../lib/i18n'
+import { SITE_HOST } from '../lib/pages'
 import { SCROBBLE_RED, SPOTIFY_GREEN } from '../lib/palette'
 import { isDarkPaper, type PosterData, type PosterPaper } from './poster'
 import { DISPLAY, MINUTES, SLOT_OTHER, TAU, drawRecord, mix, quietestMinute, recordGeometry, type RecordModel } from './record'
@@ -769,7 +770,7 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
     H - 1.8 * u,
   )
   ctx.textAlign = 'right'
-  ctx.fillText(tr('Made using mylisteningrecord.com', 'Feito com mylisteningrecord.com'), W - pad, H - 1.8 * u)
+  ctx.fillText(tr(`Made using ${SITE_HOST}`, `Feito com ${SITE_HOST}`), W - pad, H - 1.8 * u)
   ctx.textAlign = 'left'
   ctx.restore()
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { siApplemusic, siLastdotfm, siSpotify, siYoutubemusic, type SimpleIcon } from 'simple-icons'
 import { isPt, setLocale, tr, type Locale } from '../lib/i18n'
 import { TUTORIAL } from '../lib/pages'
 
@@ -19,6 +20,73 @@ const GUIDES: Record<'spotify' | 'apple' | 'youtube' | 'lastfm', Record<Locale, 
 
 const guide = (service: keyof typeof GUIDES) => GUIDES[service][isPt() ? 'pt' : 'en']
 
+/**
+ * A service's own mark, from simple-icons (CC0), in its brand color. Bundled, since the page fetches
+ * nothing; it only names the service next to its steps and never goes on a poster.
+ */
+function Logo({ icon, size }: { icon: SimpleIcon; size: number }) {
+  return (
+    <svg className="service-logo" viewBox="0 0 24 24" width={size} height={size} fill={`#${icon.hex}`} aria-hidden="true">
+      <path d={icon.path} />
+    </svg>
+  )
+}
+
+interface Service {
+  id: string
+  name: string
+  icon: SimpleIcon
+  beta: boolean
+  /** How long the export takes, in a few words for the tile */
+  wait: string
+  /** The same, said in full under the service's heading */
+  waitFull: string
+  /** What arrives */
+  file: string
+}
+
+/** The four services, worked out in the page's language when DataSteps runs */
+function services(): Service[] {
+  return [
+    {
+      id: 'spotify',
+      name: 'Spotify',
+      icon: siSpotify,
+      beta: false,
+      wait: tr('Up to 30 days', 'Até 30 dias'),
+      waitFull: tr('Up to 30 days, often sooner.', 'Até 30 dias, muitas vezes antes.'),
+      file: '.zip',
+    },
+    {
+      id: 'apple-music',
+      name: 'Apple Music',
+      icon: siApplemusic,
+      beta: true,
+      wait: tr('Up to a week', 'Até uma semana'),
+      waitFull: tr('Up to a week.', 'Até uma semana.'),
+      file: tr('.zip (1 or more)', '.zip (1 ou mais)'),
+    },
+    {
+      id: 'youtube-music',
+      name: 'YouTube Music',
+      icon: siYoutubemusic,
+      beta: true,
+      wait: tr('Minutes to hours', 'Minutos a horas'),
+      waitFull: tr('A few minutes to a few hours.', 'De alguns minutos a algumas horas.'),
+      file: '.zip',
+    },
+    {
+      id: 'lastfm',
+      name: 'Last.fm',
+      icon: siLastdotfm,
+      beta: true,
+      wait: tr('A few minutes', 'Alguns minutos'),
+      waitFull: tr('A few minutes or longer, depending on how much you’ve scrobbled.', 'Alguns minutos ou mais, conforme quanto você já fez de scrobble.'),
+      file: '.csv',
+    },
+  ]
+}
+
 const External = ({ href, children }: { href: string; children: ReactNode }) => (
   <a href={href} target="_blank" rel="noreferrer">
     {children}
@@ -30,15 +98,54 @@ interface StepsProps {
   base: string
   /** Where the files go: the sleeve just above on the landing page, the home page from the tutorial */
   home: ReactNode
+  /** Shown between the overview and the steps, such as the landing page's link to the full tutorial */
+  between?: ReactNode
 }
 
-/** The steps for each app, in the page's language. A heading per app, so the tutorial and the landing page can share them. */
-export function DataSteps({ base, home }: StepsProps) {
+/**
+ * The four services at a glance (each one jumps to its steps), then each one's steps under its own
+ * heading. Called as a function where a page sets its language just for its render (the tutorial),
+ * so every word is chosen while that language holds; the pieces below only lay out what it passes them.
+ */
+export function DataSteps({ base, home, between }: StepsProps) {
   const pt = isPt()
+  const list = services()
+  const byId = new Map(list.map((s) => [s.id, s]))
+  const head = (id: string) => {
+    const s = byId.get(id)!
+    return (
+      <header className="service__head">
+        <Logo icon={s.icon} size={28} />
+        <div>
+          <h3 id={s.id}>
+            {s.name}
+            {s.beta && <span className="beta">Beta</span>}
+          </h3>
+          <p className="service__meta">
+            {s.waitFull} <span className="service__file">{s.file}</span>
+          </p>
+        </div>
+      </header>
+    )
+  }
   return (
     <>
-      <h3 id="spotify">Spotify</h3>
-      <p className="how-to__time">{tr('Up to 30 days, often sooner.', 'Até 30 dias, muitas vezes antes.')}</p>
+      <div className="services-box">
+      <nav className="services" aria-label={tr('Apps', 'Apps')}>
+        {list.map((s) => (
+          <a key={s.id} className="service-tile" href={`#${s.id}`}>
+            <Logo icon={s.icon} size={26} />
+            <span className="service-tile__name">{s.name}</span>
+            <span className="service-tile__wait">{s.wait}</span>
+            <span className="service-tile__file">{s.file}</span>
+          </a>
+        ))}
+      </nav>
+      </div>
+      {between}
+
+      <section className="service" aria-labelledby="spotify">
+      {head('spotify')}
       <p className="how-to__tip">
         {pt ? (
           <>
@@ -80,10 +187,10 @@ export function DataSteps({ base, home }: StepsProps) {
         </a>
       </p>
 
-      <h3 id="apple-music">
-        Apple Music <span className="beta">Beta</span>
-      </h3>
-      <p className="how-to__time">{tr('Up to a week.', 'Até uma semana.')}</p>
+      </section>
+
+      <section className="service" aria-labelledby="apple-music">
+      {head('apple-music')}
       <p className="how-to__tip">
         {pt ? (
           <>
@@ -132,10 +239,10 @@ export function DataSteps({ base, home }: StepsProps) {
         </a>
       </p>
 
-      <h3 id="youtube-music">
-        YouTube Music <span className="beta">Beta</span>
-      </h3>
-      <p className="how-to__time">{tr('A few minutes to a few hours.', 'De alguns minutos a algumas horas.')}</p>
+      </section>
+
+      <section className="service" aria-labelledby="youtube-music">
+      {head('youtube-music')}
       <p className="how-to__tip">
         {pt ? (
           <>
@@ -198,12 +305,10 @@ export function DataSteps({ base, home }: StepsProps) {
         </a>
       </p>
 
-      <h3 id="lastfm">
-        Last.fm <span className="beta">Beta</span>
-      </h3>
-      <p className="how-to__time">
-        {tr('A few minutes or longer, depending on how much you’ve scrobbled.', 'Alguns minutos ou mais, conforme quanto você já fez de scrobble.')}
-      </p>
+      </section>
+
+      <section className="service" aria-labelledby="lastfm">
+      {head('lastfm')}
       <ol>
         <li>
           {tr('Go to', 'Entre em')} <External href="https://benjaminbenben.com/lastfm-to-csv/">lastfm-to-csv</External>
@@ -213,7 +318,7 @@ export function DataSteps({ base, home }: StepsProps) {
           )}{' '}
           {pt ? (
             <>
-              O export de <External href="https://mainstream.ghan.nl/export.html">mainstream.ghan.nl</External> também funciona.
+              O arquivo do <External href="https://mainstream.ghan.nl/export.html">mainstream.ghan.nl</External> também funciona.
             </>
           ) : (
             <>
@@ -249,6 +354,8 @@ export function DataSteps({ base, home }: StepsProps) {
       <p className="how-to__note">
         <a href={`${base}${guide('lastfm')}`}>{tr('The full guide to exporting your Last.fm scrobbles', 'O guia completo para exportar seus scrobbles do Last.fm')}</a>
       </p>
+      </section>
+
       <p className="how-to__note">
         {tr(
           'Last.fm and YouTube Music don’t record how long a song played, so their hours are estimated. On days a Spotify or Apple Music export also covers, that export’s plays are kept in the combined view.',
@@ -299,22 +406,6 @@ function Tutorial({ locale }: { locale: Locale }) {
               'Spotify, Apple Music, YouTube Music e Last.fm mandam uma cópia de tudo o que você ouviu. É de graça, mas a maioria leva dias, então peça todos hoje. O My Listening Record lê os arquivos no seu navegador e junta tudo num disco só.',
             )}
           </p>
-
-          <h2>{tr('At a glance', 'Resumo')}</h2>
-          <ul>
-            <li>
-              <a href="#spotify">Spotify</a>: {tr('a .zip, up to 30 days', 'um .zip, até 30 dias')}
-            </li>
-            <li>
-              <a href="#apple-music">Apple Music</a>: {tr('one or more .zip files, up to a week', 'um ou mais .zip, até uma semana')}
-            </li>
-            <li>
-              <a href="#youtube-music">YouTube Music</a>: {tr('a .zip from Google Takeout, minutes to hours', 'um .zip do Google Takeout, de minutos a horas')}
-            </li>
-            <li>
-              <a href="#lastfm">Last.fm</a>: {tr('a .csv, a few minutes', 'um .csv, alguns minutos')}
-            </li>
-          </ul>
 
           <h2>{tr('Ask for each one', 'Peça cada um')}</h2>
           {/* Called, not rendered as a component, so it runs now, while this page's language is set */}
