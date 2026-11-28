@@ -1,4 +1,4 @@
-import type { LoadResult, Play } from '../types'
+import type { DataSource, LoadResult, Play } from '../types'
 
 /*
  * Pure aggregation functions over Play[]. Everything time-based uses the
@@ -56,6 +56,70 @@ export function filterByYear(plays: Play[], year: number | null): Play[] {
   return year === null ? plays : plays.filter((p) => startDate(p).getFullYear() === year)
 }
 
+/** The plays that started in `month` (0–11) of whichever year they're in; null keeps them all. Filter by year first. */
+export function filterByMonth(plays: Play[], month: number | null): Play[] {
+  return month === null ? plays : plays.filter((p) => startDate(p).getMonth() === month)
+}
+
+/** The months (0–11) that have plays, in order */
+export function monthsWithPlays(plays: Play[]): number[] {
+  const months = new Set<number>()
+  for (const p of plays) months.add(startDate(p).getMonth())
+  return [...months].sort((a, b) => a - b)
+}
+
+/**
+ * The plays one app's view starts from: every play when `app` is null (the combined view), else only
+ * that app's, with the plays the combined view gave to a richer export's days added back, so the
+ * app on its own shows everything it recorded.
+ */
+export function playsForApp(plays: Play[], overlap: Play[], app: DataSource | null): Play[] {
+  if (app === null) return plays
+  const own = plays.filter((p) => p.source === app)
+  const extra = overlap.filter((p) => p.source === app)
+  return extra.length > 0 ? [...own, ...extra].sort((a, b) => a.endTime - b.endTime) : own
+}
+
+/** Listening per app, most first, for the per-app credits */
+export function services(plays: Play[]): (Ranked & { source: DataSource })[] {
+  const totals = new Map<DataSource, Ranked & { source: DataSource }>()
+  for (const p of plays) {
+    const item = totals.get(p.source) ?? { key: p.source, label: p.source, source: p.source, ms: 0, plays: 0 }
+    item.ms += p.msPlayed
+    if (p.msPlayed >= COUNTED_PLAY_MS) item.plays++
+    totals.set(p.source, item)
+  }
+  return [...totals.values()].sort((a, b) => b.ms - a.ms)
+}
+
+/** One row of the app-by-period table: a year or a month, with each app's listening and the total */
+export interface AppPeriod {
+  /** A year, or a month as year * 12 + month */
+  key: number
+  ms: Partial<Record<DataSource, number>>
+  plays: Partial<Record<DataSource, number>>
+  totalMs: number
+  totalPlays: number
+}
+
+/** Listening per app in each year, or in each month when `by` is 'month', oldest first */
+export function appsByPeriod(plays: Play[], by: 'year' | 'month'): AppPeriod[] {
+  const rows = new Map<number, AppPeriod>()
+  for (const p of plays) {
+    const d = startDate(p)
+    const key = by === 'year' ? d.getFullYear() : d.getFullYear() * 12 + d.getMonth()
+    const row = rows.get(key) ?? { key, ms: {}, plays: {}, totalMs: 0, totalPlays: 0 }
+    row.ms[p.source] = (row.ms[p.source] ?? 0) + p.msPlayed
+    row.totalMs += p.msPlayed
+    if (p.msPlayed >= COUNTED_PLAY_MS) {
+      row.plays[p.source] = (row.plays[p.source] ?? 0) + 1
+      row.totalPlays++
+    }
+    rows.set(key, row)
+  }
+  return [...rows.values()].sort((a, b) => a.key - b.key)
+}
+
 /** First and last year kept, inclusive. A year is the one a play started in, like the year picker's. */
 export type YearRange = readonly [from: number, to: number]
 
@@ -68,6 +132,10 @@ export interface PlayFilter {
   years?: YearRange | null
   /** Counts Last.fm's repeated scrobbles. This picks the list that goes in (withRepeats), so filterPlays never reads it. */
   allScrobbles?: boolean
+  /** One app on its own; null or absent is every app together. This picks the list that goes in (playsForApp), so filterPlays never reads it. */
+  app?: DataSource | null
+  /** Only this artist's songs, whatever's hidden; null or absent keeps everyone */
+  only?: string | null
 }
 
 /**
@@ -103,7 +171,8 @@ export function filterByYears(plays: Play[], years: YearRange | null | undefined
 }
 
 /** Applied before everything else, so the whole page (colors, posters, the race video) leaves them out */
-export function filterPlays(plays: Play[], { musicOnly, hidden, years = null }: PlayFilter): Play[] {
+export function filterPlays(plays: Play[], { musicOnly, hidden, years = null, only = null }: PlayFilter): Play[] {
+  if (only !== null) return plays.filter((p) => (!years || inYears(p, years)) && p.kind === 'track' && p.artist === only)
   if (!musicOnly && hidden.size === 0 && !years) return plays
   return plays.filter((p) => (!years || inYears(p, years)) && (p.kind === 'track' ? !hidden.has(p.artist) : !musicOnly))
 }
@@ -137,6 +206,7 @@ export function canHide(artists: readonly Ranked[], hidden: ReadonlySet<string>,
 export function sameFilter(a: PlayFilter, b: PlayFilter): boolean {
   if (a === b) return true
   if (a.musicOnly !== b.musicOnly || !a.allScrobbles !== !b.allScrobbles || a.hidden.size !== b.hidden.size) return false
+  if ((a.app ?? null) !== (b.app ?? null) || (a.only ?? null) !== (b.only ?? null)) return false
   if ((a.years?.[0] ?? null) !== (b.years?.[0] ?? null) || (a.years?.[1] ?? null) !== (b.years?.[1] ?? null)) return false
   for (const artist of a.hidden) if (!b.hidden.has(artist)) return false
   return true

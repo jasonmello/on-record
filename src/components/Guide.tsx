@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 const SPOTIFY = 'guides/spotify-extended-streaming-history/'
 const APPLE = 'guides/apple-music-listening-history/'
 const LASTFM = 'guides/lastfm-scrobbles-csv/'
+const YOUTUBE = 'guides/youtube-music-history/'
 
 /** A guide's links are relative to its own folder, so the built site still works below a sub-path */
 const FROM_GUIDE = '../../'
@@ -20,7 +21,7 @@ function GuidePage({ home, children }: { home: string; children: ReactNode }) {
         <a className="brand" href={home}>
           My Listening Record<span className="brand__dot" aria-hidden="true" />
         </a>
-        <span className="landing__tag">A Spotify, Apple Music &amp; Last.fm history visualizer</span>
+        <span className="landing__tag">A Spotify, Apple Music, YouTube Music &amp; Last.fm history visualizer</span>
       </header>
 
       <main>{children}</main>
@@ -33,8 +34,8 @@ function GuidePage({ home, children }: { home: string; children: ReactNode }) {
         .
       </p>
       <p className="disclaimer">
-        My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc. or Last.fm Ltd.
-        Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. Last.fm is a trademark of Last.fm Ltd.
+        My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
+        Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of Last.fm Ltd.
       </p>
     </div>
   )
@@ -318,7 +319,7 @@ export function LastfmGuide() {
         <h2>See it</h2>
         <p>
           Drop the <code>.csv</code> onto the record sleeve on the <a href={FROM_GUIDE}>home page</a>. Don’t put it in a zip or
-          a folder: those are only searched for Spotify and Apple Music files. If you also have{' '}
+          a folder: those are only searched for Spotify, Apple Music and YouTube Music files. If you also have{' '}
           <a href={`${FROM_GUIDE}${SPOTIFY}`}>your Spotify export</a> or{' '}
           <a href={`${FROM_GUIDE}${APPLE}`}>your Apple Music export</a>, drop them in with it. On any day they cover, their
           plays replace Last.fm’s, because they record more.
@@ -326,6 +327,86 @@ export function LastfmGuide() {
       </article>
 
       <Start shows="your eras, your 3 AM artist and a poster to share">Got your CSV?</Start>
+    </GuidePage>
+  )
+}
+
+export function YoutubeMusicGuide() {
+  return (
+    <GuidePage home={FROM_GUIDE}>
+      <article>
+        <h1>
+          How to get your <em>YouTube Music history</em>
+        </h1>
+        <p className="guide__intro">
+          Google keeps a list of every song you’ve played on YouTube Music, and Google Takeout lets you download it. It
+          takes a few minutes to a few hours, and one setting matters: the file has to be JSON.
+        </p>
+
+        <h2>Request it</h2>
+        <ol>
+          <li>
+            Go to{' '}
+            <a href="https://takeout.google.com/" target="_blank" rel="noreferrer">
+              takeout.google.com
+            </a>{' '}
+            and sign in with the Google account you use for YouTube Music.
+          </li>
+          <li>
+            Choose <strong>Deselect all</strong>, then tick <strong>YouTube and YouTube Music</strong> near the bottom.
+          </li>
+          <li>
+            Choose <strong>Multiple formats</strong> and set <strong>history</strong> to <strong>JSON</strong>. Google
+            picks HTML unless you change it, and the HTML page can’t be read.
+          </li>
+          <li>
+            Choose <strong>All YouTube data included</strong> and keep only <strong>history</strong>. Your videos and
+            other data would make the download far bigger and aren’t used.
+          </li>
+          <li>
+            Choose <strong>Next step</strong>, keep <strong>Export once</strong> and <strong>.zip</strong>, and create
+            the export.
+          </li>
+          <li>Wait for the email from Google, then download the zip.</li>
+        </ol>
+
+        <h2>What’s in the file</h2>
+        <p>
+          The zip holds a folder named after YouTube with your watch history inside, named in your account’s language
+          (<code>watch-history.json</code> in English, <code>histórico-de-visualização.json</code> in Portuguese). It
+          lists everything you played on YouTube and YouTube Music:
+        </p>
+        <ul>
+          <li>the song, from the video’s title</li>
+          <li>the artist, from the channel (an artist’s “- Topic” channel gives just the artist)</li>
+          <li>when it started, to the second</li>
+        </ul>
+        <p>Only YouTube Music plays are used. Plain YouTube videos and ads are left out, and nothing else in the zip is opened.</p>
+
+        <h2>What to expect</h2>
+        <p>YouTube Music records what started and when, and nothing else, so a few things work differently:</p>
+        <ul>
+          <li>
+            Hours are estimates. My Listening Record works out each song’s length from the time until the next one
+            started, and says so on the page.
+          </li>
+          <li>Skips aren’t recorded, so Love / Hate and skip rates stay off rather than showing a made-up number.</li>
+          <li>Albums, shuffle and devices aren’t recorded either.</li>
+          <li>A video that’s since been removed has no title left, so it’s counted in Load details and left out.</li>
+        </ul>
+
+        <h2>See it</h2>
+        <p>
+          Drop the zip, or the JSON file on its own, onto the record sleeve on the <a href={FROM_GUIDE}>home page</a>. If you
+          also have <a href={`${FROM_GUIDE}${SPOTIFY}`}>your Spotify export</a>,{' '}
+          <a href={`${FROM_GUIDE}${APPLE}`}>your Apple Music export</a> or{' '}
+          <a href={`${FROM_GUIDE}${LASTFM}`}>your Last.fm scrobbles</a>, drop them in with it: the record shows them together,
+          and the app picker shows each one on its own. On a day Spotify or Apple Music covers, the combined view keeps their
+          plays, because they record how long each song really played.
+        </p>
+      </article>
+
+      <Start shows="your eras, your 3 AM artist and a poster to share">Got your Takeout?</Start>
     </GuidePage>
   )
 }
@@ -353,6 +434,9 @@ export function NotFound() {
         </li>
         <li>
           <a href={`/${APPLE}`}>How to see your Apple Music listening history</a>
+        </li>
+        <li>
+          <a href={`/${YOUTUBE}`}>How to get your YouTube Music history</a>
         </li>
         <li>
           <a href={`/${LASTFM}`}>How to export your Last.fm scrobbles to a CSV</a>

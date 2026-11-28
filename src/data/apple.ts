@@ -519,6 +519,7 @@ function listenToPlay(l: AppleEvent, artist: string): Play {
   const limit = l.length > 0 ? l.length : l.end > l.start ? l.end - l.start : Infinity
   const msPlayed = Math.min(l.played, limit)
   return {
+    source: 'apple',
     endTime: l.start + msPlayed,
     msPlayed,
     kind: 'track',

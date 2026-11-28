@@ -52,6 +52,7 @@ export function toPlay(r: RawStreamRecord): Play | null {
   }
 
   return {
+    source: 'spotify',
     endTime,
     msPlayed: r.ms_played,
     kind,

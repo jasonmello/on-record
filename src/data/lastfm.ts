@@ -37,12 +37,15 @@ const TYPICAL_SONG_MS = 3.5 * 60_000
 
 const DAY_MS = 86_400_000
 
-interface Scrobble {
+/** A play known only by what started and when: a Last.fm scrobble, or a YouTube Music history entry */
+export interface Scrobble {
   /** When it started, as epoch ms */
   start: number
   artist: string
   album: string
   title: string
+  /** YouTube Music's video id, which tells the same entry in two files from two plays of a song */
+  uri?: string
 }
 
 export interface LastfmFile {
@@ -195,14 +198,17 @@ export function estimateDurations(scrobbles: Scrobble[]): number[] {
   })
 }
 
-function toPlay(s: Scrobble, msPlayed: number): Play {
+/** A scrobble as a play. Skips, shuffle and the device stay unknown, since a scrobble doesn't say */
+export function scrobblePlay(s: Scrobble, msPlayed: number, source: 'lastfm' | 'youtube' = 'lastfm'): Play {
   return {
+    source,
     endTime: s.start + msPlayed,
     msPlayed,
     kind: 'track',
     title: s.title,
     artist: s.artist,
     album: s.album,
+    // Not the video id: one song has several videos, and with no id it joins the same song from Apple Music or Last.fm (trackKey)
     uri: '',
     platform: '',
     country: '',
@@ -252,23 +258,17 @@ export function loadLastfm(files: LastfmFile[], richer: Play[]) {
   })
   const lengths = estimateDurations(scrobbles)
 
-  // These are only compared with each other, so UTC days do, whatever the viewer's zone
-  const covered = new Set<number>()
-  for (const p of richer) {
-    covered.add(Math.floor((p.endTime - p.msPlayed) / DAY_MS))
-    covered.add(Math.floor(p.endTime / DAY_MS))
-  }
-  const plays: Play[] = []
-  scrobbles.forEach((s, i) => {
-    if (!covered.has(Math.floor(s.start / DAY_MS))) plays.push(toPlay(s, lengths[i]))
-  })
+  const covered = coveredDays(richer)
+  const { plays, overlap } = splitCovered(scrobbles, lengths, covered, 'lastfm')
   // All in the minute the first copy already took, so each is the least that counts as a play
-  const repeats = repeated.filter((s) => !covered.has(Math.floor(s.start / DAY_MS))).map((s) => toPlay(s, COUNTED_PLAY_MS))
+  const repeats = repeated.filter((s) => !covered.has(utcDay(s.start))).map((s) => scrobblePlay(s, COUNTED_PLAY_MS))
   shareSpotifyIds(plays, richer)
+  shareSpotifyIds(overlap, richer)
   shareSpotifyIds(repeats, richer)
 
   return {
     plays,
+    overlap,
     repeats,
     filesRead: files.map((f) => f.name),
     skippedRows: files.reduce((sum, f) => sum + f.skippedRows, 0),
@@ -278,4 +278,31 @@ export function loadLastfm(files: LastfmFile[], richer: Play[]) {
     unmatchedArtists: 0,
     overlapRows: scrobbles.length - plays.length + repeated.length - repeats.length,
   }
+}
+
+/** A day number for comparing times with each other. UTC days do for that, whatever the viewer's zone */
+export function utcDay(ms: number): number {
+  return Math.floor(ms / DAY_MS)
+}
+
+/** The days a richer export (Spotify or Apple Music) has any listening on */
+export function coveredDays(richer: Play[]): Set<number> {
+  const covered = new Set<number>()
+  for (const p of richer) {
+    covered.add(utcDay(p.endTime - p.msPlayed))
+    covered.add(utcDay(p.endTime))
+  }
+  return covered
+}
+
+/**
+ * Turns scrobbles into plays, split by whether a richer export covers their day. On those days the
+ * richer export's plays are kept in the view of every app together; `overlap` is kept for the view of
+ * this one app on its own, so it still shows everything the app recorded.
+ */
+export function splitCovered(scrobbles: Scrobble[], lengths: number[], covered: Set<number>, source: 'lastfm' | 'youtube') {
+  const plays: Play[] = []
+  const overlap: Play[] = []
+  scrobbles.forEach((s, i) => (covered.has(utcDay(s.start)) ? overlap : plays).push(scrobblePlay(s, lengths[i], source)))
+  return { plays, overlap }
 }

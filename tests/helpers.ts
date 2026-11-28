@@ -14,6 +14,7 @@ export function at(year: number, month: number, day: number, hour = 12, minute =
 export function play(start: Date, overrides: Partial<Omit<Play, 'endTime'>> = {}): Play {
   const msPlayed = overrides.msPlayed ?? 180_000
   return {
+    source: 'spotify',
     msPlayed,
     kind: 'track',
     title: 'Song',

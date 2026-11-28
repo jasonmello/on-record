@@ -4424,7 +4424,7 @@ a.button {
    ================================================================= */
 
 /* Only the stop you're on is in the page; everything around the chapters steps aside */
-.dash.is-touring .topbar,
+.dash.is-touring .dash__bars,
 .dash.is-touring .tracklist,
 .dash.is-touring .hero,
 .dash.is-touring .side,
@@ -7911,3 +7911,46 @@ html.cards-open body {
 }
 
 /* ---------- end card: D2 The Poster ---------- */
+
+/* The filters under the top bar: one app, one month of the picked year, one artist. Only shown when one has something to offer. */
+.filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px max(clamp(16px, 4vw, 40px), env(safe-area-inset-right, 0px)) 8px max(clamp(16px, 4vw, 40px), env(safe-area-inset-left, 0px));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.filterbar .filterbar__select {
+  display: block;
+  height: 34px;
+  font-size: 15px;
+}
+
+.filterbar__only {
+  height: 34px;
+}
+
+/* On the phone's deck the bar takes its own row, and the card below gets what's left */
+.dash.is-cards .filterbar {
+  position: relative;
+  z-index: 39;
+  flex: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.dash__bars {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.dash.is-cards .dash__bars {
+  position: relative;
+  flex: none;
+}
