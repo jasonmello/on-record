@@ -82,14 +82,14 @@ export default function App() {
         <span className="brand">
           My Listening Record<span className="brand__dot" aria-hidden="true" />
         </span>
-        <span className="landing__tag">A Spotify, Apple Music &amp; Last.fm history visualizer</span>
+        <span className="landing__tag">A Spotify, Apple Music, YouTube Music &amp; Last.fm history visualizer</span>
       </header>
 
       <main className="landing__main">
         <div className="landing__copy">
           <h1 className="landing__title">One groove for every day you listened.</h1>
           <p className="landing__lede">
-            Drop in your Spotify, Apple Music or Last.fm export and your whole history is pressed into a record.
+            Drop in your Spotify, Apple Music, YouTube Music or Last.fm export and your whole history is pressed into a record.
             {/* A phone's first screen keeps to the one sentence, so the sleeve and the demo fit on it too */}
             <span className="landing__more">
               {' '}
@@ -246,6 +246,40 @@ export default function App() {
           with what Load details says (it lists file names and counts, never your listening).
         </p>
         <h3>
+          YouTube Music <span className="beta">Beta</span>
+        </h3>
+        <p className="how-to__time">A few minutes to a few hours.</p>
+        <p className="how-to__tip">
+          <strong>Choose JSON, not HTML.</strong> Google saves your history as a web page unless you change it, and this
+          app reads only the JSON file.
+        </p>
+        <ol>
+          <li>
+            Go to{' '}
+            <a href="https://takeout.google.com/" target="_blank" rel="noreferrer">
+              takeout.google.com
+            </a>
+            , choose <strong>Deselect all</strong> and tick <strong>YouTube and YouTube Music</strong>.
+          </li>
+          <li>
+            Under <strong>Multiple formats</strong>, set <strong>history</strong> to <strong>JSON</strong>.
+          </li>
+          <li>
+            Under <strong>All YouTube data included</strong>, keep only <strong>history</strong>, so the download stays
+            small.
+          </li>
+          <li>Create the export and wait for the email.</li>
+          <li>Add the zip on the sleeve above.</li>
+        </ol>
+        <p className="how-to__note">
+          <a href="guides/youtube-music-history/">The full guide to your YouTube Music history</a>
+        </p>
+        <p className="how-to__note">
+          YouTube Music records what you started and when, but not how long it played, so hours are estimated. Plain
+          YouTube videos are left out. On days a Spotify or Apple Music export also covers, that export’s plays are
+          kept in the combined view.
+        </p>
+        <h3>
           Last.fm <span className="beta">Beta</span>
         </h3>
         <p className="how-to__time">A few minutes or longer, depending on how much you’ve scrobbled.</p>
@@ -283,8 +317,8 @@ export default function App() {
       </p>
 
       <p className="disclaimer">
-        My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc. or Last.fm Ltd.
-        Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. Last.fm is a trademark of Last.fm Ltd.
+        My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
+        Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of Last.fm Ltd.
       </p>
     </div>
   )

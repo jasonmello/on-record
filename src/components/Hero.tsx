@@ -5,13 +5,14 @@ import { useCountUp, useSeen } from '../lib/hooks'
 
 interface Props {
   summary: Summary
-  year: number | null
+  /** The year or month picked, as it reads ("2024", "March 2024"), or null for all time */
+  periodLabel: string | null
   span: string
   isSample: boolean
   topArtist: Ranked | undefined
   biggestDay: FunStats['biggestDay']
-  /** Some of the hours come from Last.fm, where they're worked out rather than recorded */
-  estimated: boolean
+  /** The apps on the page whose hours are worked out rather than recorded (YouTube Music, Last.fm), by name */
+  estimated: string[]
   onPlay: () => void
   onPoster: () => void
 }
@@ -19,13 +20,13 @@ interface Props {
 // A non-breaking space keeps "410 hrs" together when the line wraps
 const glue = (text: string) => text.replace(' ', '\u00a0')
 
-export function Hero({ summary, year, span, isSample, topArtist, biggestDay, estimated, onPlay, onPoster }: Props) {
+export function Hero({ summary, periodLabel, span, isSample, topArtist, biggestDay, estimated, onPlay, onPoster }: Props) {
   const ref = useRef<HTMLElement>(null)
   const seen = useSeen(ref, 0.1)
   const total = summary.totalMs / 3_600_000
   const count = useCountUp(total, seen, 1800)
   // The period opens the sentence, so the number doesn't need a label above it
-  const period = year !== null ? `In ${year}` : span.includes('–') ? `From ${span.replace('–', ' to ')}` : `In ${span}`
+  const period = periodLabel !== null ? `In ${periodLabel}` : span.includes('–') ? `From ${span.replace('–', ' to ')}` : `In ${span}`
   const artistFact = topArtist && (
     <>
       <b>{topArtist.label}</b> alone had {glue(formatDuration(topArtist.ms))} of it
@@ -64,7 +65,12 @@ export function Hero({ summary, year, span, isSample, topArtist, biggestDay, est
           </>
         )}
       </p>
-      {estimated && <p className="hero__note">Last.fm doesn’t record how long a song played, so its hours are estimated from the gaps between scrobbles.</p>}
+      {estimated.length > 0 && (
+        <p className="hero__note">
+          {estimated.join(' and ')} {estimated.length === 1 ? 'doesn’t' : 'don’t'} record how long a song played, so {estimated.length === 1 ? 'its' : 'their'} hours are
+          estimated from the time until the next song started.
+        </p>
+      )}
       <div className="hero__actions">
         <button type="button" className="button button--big" onClick={onPlay}>
           <span className="button__icon">▶</span> Take me through it

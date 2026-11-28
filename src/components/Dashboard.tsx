@@ -18,12 +18,15 @@ import {
 import {
   canHide,
   canShowYears,
+  filterByMonth,
   filterByYear,
   filterByYears,
   filterPlays,
   funStats,
   getYears,
+  monthsWithPlays,
   platforms,
+  playsForApp,
   playsPerYear,
   sameFilter,
   scrobblesLeftOut,
@@ -32,11 +35,12 @@ import {
   topItems,
   UNMATCHED_ARTIST,
   replayCurve,
+  services,
   wearOut,
   weekHourGrid,
   type YearRange,
 } from '../data/stats'
-import { formatHour, formatNumber, historyName, playWord } from '../lib/format'
+import { formatHour, formatMonthYear, formatNumber, historyName, isEstimated, playWord, sourceName } from '../lib/format'
 import { useMediaQuery } from '../lib/hooks'
 import { isLaunchKey, LAUNCH_KEY } from '../lib/keys'
 import { COARSE } from '../lib/pointer'
@@ -49,9 +53,11 @@ import { layoutConstellation } from '../viz/constellation'
 import { posterMoments, type PosterData, type PosterDesign } from '../viz/poster'
 import { buildRecord, GROOVE, PODCAST } from '../viz/record'
 import { Calendar } from './Calendar'
+import { AppTable } from './AppTable'
 import { CardNav } from './CardNav'
 import { Clock, ClockTable } from './Clock'
 import { Constellation, ConstellationTable } from './Constellation'
+import { FilterBar } from './FilterBar'
 import { Hero } from './Hero'
 import { Launcher, type LauncherMode } from './Launcher'
 import { LinerNotes } from './LinerNotes'
@@ -113,7 +119,14 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   // Last.fm's repeated scrobbles start left out. Not stored either.
   const [allScrobbles, setAllScrobbles] = useState(false)
   const everyScrobble = useMemo(() => withRepeats(result.plays, result.repeatScrobbles), [result.plays, result.repeatScrobbles])
-  const chosenPlays = allScrobbles ? everyScrobble : result.plays
+  // One app on its own, or every app together (null). Like the rest, not stored.
+  const [app, setApp] = useState<DataSource | null>(null)
+  // Only one artist's songs, picked from The Charts. Null keeps everyone.
+  const [only, setOnly] = useState<string | null>(null)
+  const chosenPlays = useMemo(
+    () => playsForApp(allScrobbles ? everyScrobble : result.plays, result.overlapPlays, app),
+    [allScrobbles, everyScrobble, result.plays, result.overlapPlays, app],
+  )
   const yearCounts = useMemo(() => playsPerYear(chosenPlays), [chosenPlays])
   const yearBounds = useMemo(() => {
     const ys = [...yearCounts.keys()]
@@ -133,8 +146,8 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   const leftOutOpen = leftOut !== null && !leftOutSeen && !missingOpen
   // A history with no music at all keeps its podcasts, or there would be nothing to show
   const chosen = useMemo(
-    () => ({ musicOnly: musicOnly && hasAnyMusic, hidden, years: yearRange, allScrobbles }),
-    [musicOnly, hasAnyMusic, hidden, yearRange, allScrobbles],
+    () => ({ musicOnly: musicOnly && hasAnyMusic, hidden, years: yearRange, allScrobbles, app, only }),
+    [musicOnly, hasAnyMusic, hidden, yearRange, allScrobbles, app, only],
   )
   /*
    * The charts follow `applied`, which catches up with `chosen` once the launcher is
@@ -157,11 +170,22 @@ export function Dashboard({ result, isSample, onReset }: Props) {
       window.clearTimeout(timer)
     }
   }, [updating, chosen])
-  const all = useMemo(() => filterPlays(applied.filter.allScrobbles ? everyScrobble : result.plays, applied.filter), [everyScrobble, result.plays, applied.filter])
+  const all = useMemo(
+    () => filterPlays(playsForApp(applied.filter.allScrobbles ? everyScrobble : result.plays, result.overlapPlays, applied.filter.app ?? null), applied.filter),
+    [everyScrobble, result.plays, result.overlapPlays, applied.filter],
+  )
   const years = useMemo(() => getYears(all), [all])
   const [pickedYear, setYear] = useState<number | null>(null)
   // Hiding an artist can empty a year; the page then falls back to all time
   const year = pickedYear !== null && years.includes(pickedYear) ? pickedYear : null
+  const inYear = useMemo(() => filterByYear(all, year), [all, year])
+  // A month narrows a picked year. Like the year, it falls back when a filter leaves it empty.
+  const [pickedMonth, setMonth] = useState<number | null>(null)
+  const months = useMemo(() => (year === null ? [] : monthsWithPlays(inYear)), [year, inYear])
+  const month = year !== null && pickedMonth !== null && months.includes(pickedMonth) ? pickedMonth : null
+  // Charts that lay out a whole year (the record's rings, the weeks) take the data's own span for one month
+  const chartYear = month === null ? year : null
+  const periodLabel = year === null ? null : month === null ? String(year) : formatMonthYear(new Date(year, month, 1))
   const [posterDesign, setPosterDesign] = useState<PosterDesign>('deep')
   const [current, setCurrent] = useState<string | null>(null)
   // Where The Long Play is: the id of the stop on stage, or null when it's put away. An id, not an index,
@@ -182,10 +206,10 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   }
   // Once a finger has scrubbed the record, its how-to stays hidden until new data comes in
   const [scrubLearned, setScrubLearned] = useState(false)
-  const topbarRef = useRef<HTMLElement>(null)
+  const topbarRef = useRef<HTMLDivElement>(null)
 
   // Everything below is computed from `plays`, so the year filter scopes the whole page
-  const plays = useMemo(() => filterByYear(all, year), [all, year])
+  const plays = useMemo(() => filterByMonth(inYear, month), [inYear, month])
   const summary = useMemo(() => summarize(plays), [plays])
 
   // Colors follow the artist: all-time top 10 keep their color when you pick a year
@@ -194,7 +218,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   const legend = useMemo(() => topArtists.slice(0, TOP_ARTISTS).map((r) => r.label), [topArtists])
   const colors = useMemo(() => assignColors(legend, allTop), [legend, allTop])
 
-  const bins = useMemo(() => makeBins(plays, year), [plays, year])
+  const bins = useMemo(() => makeBins(plays, chartYear), [plays, chartYear])
   const totals = useMemo(() => binArtistTotals(plays, bins), [plays, bins])
   const eras = useMemo(() => findEras(totals, bins.size), [totals, bins])
   const race = useMemo(() => raceFrames(totals, 10), [totals])
@@ -228,12 +252,16 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   const rec = useMemo(() => records(plays, sessionList), [plays, sessionList])
   const fun = useMemo(() => funStats(plays), [plays])
   const lines = useMemo(() => takes(plays, summary, rec, fun, hours, year === null), [plays, summary, rec, fun, hours, year])
+  const apps = useMemo(() => services(plays), [plays])
   const devices = useMemo(() => platforms(plays), [plays])
   // Love / Hate, the wear-out curve and every line about skips need a history that records them
   const skipsKnown = summary.skipRate !== null
   const wear = useMemo(() => (skipsKnown ? wearOut(all, year) : null), [skipsKnown, all, year])
   const replays = useMemo(() => replayCurve(plays), [plays])
-  const estimated = result.sources.includes('lastfm')
+  // The apps on the page: the one picked, or all of them
+  const viewSources = useMemo(() => (app === null ? result.sources : [app]), [app, result.sources])
+  const estimatedNames = viewSources.filter(isEstimated).map(sourceName)
+  const estimated = estimatedNames.length > 0
   const pageTracks = skipsKnown ? TRACKS : TRACKS.filter((t) => t.id !== 'lovehate')
 
   const span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0])
@@ -241,7 +269,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   const peak = hours.reduce((best, h) => (h.ms > best.ms ? h : best), hours[0])
 
   // The record and the poster draw from the same model
-  const record = useMemo(() => buildRecord(plays, legend, year), [plays, legend, year])
+  const record = useMemo(() => buildRecord(plays, legend, chartYear), [plays, legend, chartYear])
   const slotColors = useMemo(
     () => [...Array.from({ length: TOP_ARTISTS }, (_, i) => colors.get(legend[i]) ?? OTHER), GROOVE, PODCAST],
     [colors, legend],
@@ -252,15 +280,15 @@ export function Dashboard({ result, isSample, onReset }: Props) {
    * (hiding an artist can shift the days, the songs and the racers). One key for all of them can't
    * miss an input the way a key per chart, listing what its state points into, can.
    */
-  const viewKey = `${year ?? 'all'}|${applied.version}`
-  const recordTitle = year === null ? 'All time' : String(year)
+  const viewKey = `${year ?? 'all'}|${month ?? 'year'}|${applied.version}`
+  const recordTitle = periodLabel ?? 'All time'
   const hoursLabel = `${estimated ? 'About ' : ''}${formatNumber(summary.totalMs / 3_600_000)} hours`
   const recordSubtitle = `${hoursLabel}, ${formatNumber(summary.artists)} artists`
 
   const posterData = useMemo<PosterData>(
     () => ({
-      period: year === null ? span : String(year),
-      subtitle: year === null ? `every day, ${span}` : `every day of ${year}`,
+      period: periodLabel ?? span,
+      subtitle: periodLabel === null ? `every day, ${span}` : `every day of ${periodLabel}`,
       record,
       recordColors: slotColors,
       recordTitle,
@@ -271,11 +299,11 @@ export function Dashboard({ result, isSample, onReset }: Props) {
       stats: { hours: summary.totalMs / 3_600_000, streams: summary.streams, artists: summary.artists, songs: summary.tracks, peak: formatHour(peak.hour) },
       wearOut: wear,
       replays,
-      moments: posterMoments(record, fun, rec, playWord(result.sources)),
-      source: historyName(result.sources),
-      playWord: playWord(result.sources),
+      moments: posterMoments(record, fun, rec, playWord(viewSources)),
+      source: historyName(viewSources),
+      playWord: playWord(viewSources),
     }),
-    [year, span, record, slotColors, recordTitle, topArtists, colors, graph, pulseArtists, totals, bins, summary, wear, replays, peak, fun, rec, result.sources],
+    [periodLabel, span, record, slotColors, recordTitle, topArtists, colors, graph, pulseArtists, totals, bins, summary, wear, replays, peak, fun, rec, viewSources],
   )
 
   /*
@@ -490,8 +518,20 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   }
 
   function pickYear(y: number | null) {
-    setYear(y)
+    chooseYear(y)
     setLauncher(null)
+  }
+
+  /** A new year starts on the whole year, not the month picked in the last one */
+  function chooseYear(y: number | null) {
+    setYear(y)
+    setMonth(null)
+  }
+
+  /** False when that app would leave nothing to show, with what's hidden and the years kept */
+  function canPickApp(next: DataSource | null): boolean {
+    const pool = filterByYears(playsForApp(allScrobbles ? everyScrobble : result.plays, result.overlapPlays, next), yearRange)
+    return pool.some((p) => (p.kind === 'track' ? only === null ? !hidden.has(p.artist) : p.artist === only : !musicOnly || !hasAnyMusic))
   }
 
   /** Back to the landing page, putting the tour away first so its history entry and fullscreen go with it */
@@ -542,64 +582,80 @@ export function Dashboard({ result, isSample, onReset }: Props) {
 
   return (
     <div className={['dash', touring && 'is-touring', cards && 'is-cards', updating && 'is-updating'].filter(Boolean).join(' ')}>
-      <header className="topbar" ref={topbarRef}>
-        <a
-          className="brand"
-          href="#top"
-          aria-label={cards ? 'My Listening Record, back to the first track' : 'My Listening Record, back to the top'}
-          onClick={(e) => {
-            if (!cards) return
-            e.preventDefault()
-            setCardStep(0)
-          }}
-        >
-          <span className="brand__name">My Listening Record</span>
-          <span className="brand__dot" aria-hidden="true" />
-        </a>
-        {/* Phones get a tracklist menu (with Poster and New data in it) and a dropdown for the year instead */}
-        {!cards && <TrackMenu tracks={pageTracks} sides={SIDES} current={current} onPoster={() => makePoster(posterDesign)} onReset={onReset} />}
-        <Segmented
-          className="topbar__years"
-          label="Time period"
-          value={year}
-          onChange={setYear}
-          options={[{ value: null, label: 'All time' }, ...years.map((y) => ({ value: y, label: String(y) }))]}
+      {/* The filters stay under the top bar, and jump targets and sticky things sit below both (--topbar-h) */}
+      <div className="dash__bars" ref={topbarRef}>
+        <header className="topbar">
+          <a
+            className="brand"
+            href="#top"
+            aria-label={cards ? 'My Listening Record, back to the first track' : 'My Listening Record, back to the top'}
+            onClick={(e) => {
+              if (!cards) return
+              e.preventDefault()
+              setCardStep(0)
+            }}
+          >
+            <span className="brand__name">My Listening Record</span>
+            <span className="brand__dot" aria-hidden="true" />
+          </a>
+          {/* Phones get a tracklist menu (with Poster and New data in it) and a dropdown for the year instead */}
+          {!cards && <TrackMenu tracks={pageTracks} sides={SIDES} current={current} onPoster={() => makePoster(posterDesign)} onReset={onReset} />}
+          <Segmented
+            className="topbar__years"
+            label="Time period"
+            value={year}
+            onChange={chooseYear}
+            options={[{ value: null, label: 'All time' }, ...years.map((y) => ({ value: y, label: String(y) }))]}
+          />
+          <select
+            className="topbar__select"
+            aria-label="Time period"
+            value={year === null ? 'all' : String(year)}
+            onChange={(e) => chooseYear(e.target.value === 'all' ? null : Number(e.target.value))}
+          >
+            <option value="all">All time</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="topbar__launch"
+            aria-label={hidden.size > 0 ? `Open the launcher (${hidden.size} artist${hidden.size === 1 ? '' : 's'} hidden)` : 'Open the launcher'}
+            onClick={() => setLauncher('root')}
+          >
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <kbd>{LAUNCH_KEY}</kbd>
+            {hidden.size > 0 && <span className="topbar__launch-dot" aria-hidden="true" />}
+          </button>
+          <div className="topbar__actions">
+            <button type="button" className="button button--small" onClick={() => makePoster(posterDesign)}>
+              Poster
+            </button>
+            <button type="button" className="button button--ghost button--small" onClick={onReset}>
+              New data
+            </button>
+          </div>
+        </header>
+
+        <FilterBar
+          sources={result.sources}
+          app={app}
+          onApp={setApp}
+          canPickApp={canPickApp}
+          year={year}
+          months={months}
+          month={month}
+          onMonth={setMonth}
+          only={only}
+          onClearOnly={() => setOnly(null)}
         />
-        <select
-          className="topbar__select"
-          aria-label="Time period"
-          value={year === null ? 'all' : String(year)}
-          onChange={(e) => setYear(e.target.value === 'all' ? null : Number(e.target.value))}
-        >
-          <option value="all">All time</option>
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="topbar__launch"
-          aria-label={hidden.size > 0 ? `Open the launcher (${hidden.size} artist${hidden.size === 1 ? '' : 's'} hidden)` : 'Open the launcher'}
-          onClick={() => setLauncher('root')}
-        >
-          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-            <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          <kbd>{LAUNCH_KEY}</kbd>
-          {hidden.size > 0 && <span className="topbar__launch-dot" aria-hidden="true" />}
-        </button>
-        <div className="topbar__actions">
-          <button type="button" className="button button--small" onClick={() => makePoster(posterDesign)}>
-            Poster
-          </button>
-          <button type="button" className="button button--ghost button--small" onClick={onReset}>
-            New data
-          </button>
-        </div>
-      </header>
+      </div>
 
       <nav className="tracklist" aria-label="Sections">
         <ol>
@@ -621,12 +677,12 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             {!cards && (
               <Hero
                 summary={summary}
-                year={year}
+                periodLabel={periodLabel}
                 span={span}
                 isSample={isSample}
                 topArtist={topArtists[0]}
                 biggestDay={fun.biggestDay}
-                estimated={estimated}
+                estimated={estimatedNames}
                 onPlay={() => openTour(true)}
                 onPoster={() => makePoster(posterDesign)}
               />
@@ -737,22 +793,30 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             </Chapter>
 
             <Chapter id="charts" num="C3" title="The Charts" hint="Your rankings." lede="The rankings. Every cover is generated from the name, since nothing is fetched from anywhere.">
-              <TopCharts plays={plays} onHide={(artist) => hideArtists([artist])} hidden={hidden} onManage={() => setLauncher('artists')} />
+              <TopCharts plays={plays} onHide={(artist) => hideArtists([artist])} hidden={hidden} onManage={() => setLauncher('artists')} only={only} onOnly={setOnly} />
             </Chapter>
 
             <Side label="Side D" title={SIDES.D} />
 
-            <Chapter id="notes" num="D1" title="Liner Notes" hint="The small print: what you’d never have guessed." lede="The back of the sleeve: who played on this record, and how well you know your own habits.">
+            <Chapter
+              id="notes"
+              num="D1"
+              title="Liner Notes"
+              hint="The small print: what you’d never have guessed."
+              lede="The back of the sleeve: who played on this record, and how well you know your own habits. The table has your listening by year or month, app by app."
+              table={() => <AppTable plays={plays} sources={result.sources} by={year !== null || years.length === 1 ? 'month' : 'year'} />}
+            >
               <LinerNotes
                 takes={lines}
                 fun={fun}
                 rec={rec}
                 summary={summary}
                 devices={devices}
+                apps={apps}
                 topArtists={topArtists}
                 hours={hours}
                 wear={wear}
-                period={year === null ? span : String(year)}
+                period={periodLabel ?? span}
                 isAllTime={year === null}
               />
             </Chapter>
@@ -823,15 +887,27 @@ export function Dashboard({ result, isSample, onReset }: Props) {
                       </li>
                     )}
                     {result.duplicateRows > 0 && <li>{formatNumber(result.duplicateRows)} duplicate rows ignored</li>}
-                    {estimated && (
+                    {viewSources.includes('lastfm') && (
                       <li>
                         Last.fm’s hours are estimated from the gaps between scrobbles, and its times are taken as UTC. It doesn’t record skips, shuffle or
                         devices, so anything built on those leaves its plays out.
                       </li>
                     )}
-                    {result.overlapRows > 0 && (
-                      <li>{formatNumber(result.overlapRows)} Last.fm scrobbles left out, on days your Spotify or Apple Music export already covers</li>
+                    {viewSources.includes('youtube') && (
+                      <li>
+                        YouTube Music’s hours are estimated from the time until the next song started. It doesn’t record albums, skips, shuffle or devices,
+                        so anything built on those leaves its plays out. Plain YouTube videos and ads aren’t counted.
+                      </li>
                     )}
+                    {result.overlapRows > 0 && app === null && (
+                      <li>
+                        {formatNumber(result.overlapRows)} {listOfNames(result.overlapPlays)} plays left out of All apps, on days your Spotify or Apple Music
+                        export already covers. Pick the app on its own to see them.
+                      </li>
+                    )}
+                    {app !== null && <li>Showing {sourceName(app)} only (App)</li>}
+                    {only !== null && <li>Showing {only} only</li>}
+                    {month !== null && periodLabel !== null && <li>Showing {periodLabel} only (Month)</li>}
                     {result.unmatchedArtists > 0 && (
                       <li>
                         {formatNumber(result.unmatchedArtists)} Apple Music plays had no artist anywhere in the export.{' '}
@@ -856,8 +932,8 @@ export function Dashboard({ result, isSample, onReset }: Props) {
                   .
                 </p>
                 <p className="disclaimer">
-                  My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc. or Last.fm Ltd.
-                  Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. Last.fm is a trademark of Last.fm Ltd.
+                  My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
+                  Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of Last.fm Ltd.
                 </p>
               </footer>
             )}
@@ -937,9 +1013,16 @@ function NotEnough() {
   return <p className="empty">Not enough music in this period to draw this one.</p>
 }
 
+/** The apps some plays came from, by name: "YouTube Music and Last.fm" */
+function listOfNames(plays: { source: DataSource }[]): string {
+  const names = [...new Set(plays.map((p) => p.source))].map(sourceName)
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '')
+}
+
 /** What usually leaves a row without track info, for the load details */
 function skippedRowsHint(sources: DataSource[]): string {
   if (sources.length === 1 && sources[0] === 'lastfm') return 'usually the song playing as the export ran'
+  if (sources.length === 1 && sources[0] === 'youtube') return 'usually videos that have since been removed'
   if (sources.includes('apple')) return sources.includes('spotify') ? 'usually local files on Spotify, radio on Apple Music' : 'usually radio'
   return 'usually local files'
 }

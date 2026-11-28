@@ -54,9 +54,20 @@ export function historyName(sources: DataSource[]): string {
   // A scrobble doesn't say how long it played, and the poster's hours shouldn't look like they were recorded
   if (sources.length === 1 && sources[0] === 'lastfm') return 'Last.fm scrobbles, hours estimated'
   if (sources.length === 1 && sources[0] === 'apple') return 'Apple Music listening history'
+  if (sources.length === 1 && sources[0] === 'youtube') return 'YouTube Music history, hours estimated'
   if (sources.length < 2) return 'Spotify Extended Streaming History'
-  const names = sources.map((s) => ({ spotify: 'Spotify', apple: 'Apple Music', lastfm: 'Last.fm' })[s])
+  const names = sources.map(sourceName)
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} listening history`
+}
+
+/** A service's name as people know it */
+export function sourceName(source: DataSource): string {
+  return { spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube Music', lastfm: 'Last.fm' }[source]
+}
+
+/** Services that only say what started and when, so their hours are worked out rather than recorded */
+export function isEstimated(source: DataSource): boolean {
+  return source === 'youtube' || source === 'lastfm'
 }
 
 /**

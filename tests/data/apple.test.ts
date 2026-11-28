@@ -60,6 +60,7 @@ describe('reading play activity', () => {
     const { plays } = load([playRow(start, { 'Song Name': 'Blue', 'Album Name': 'Sky', 'Artist Name': 'Lumen Kid' })])
     expect(plays).toEqual([
       {
+        source: 'apple',
         endTime: start.getTime() + 180_000,
         msPlayed: 180_000,
         kind: 'track',
@@ -766,6 +767,7 @@ describe('loadApple', () => {
 
   it('counts a song played on Spotify and Apple Music as one song', () => {
     const spotifyPlay = (uri: string, artist = 'Marlowe Fox'): Play => ({
+      source: 'spotify',
       endTime: at(2023, 1, 1).getTime(),
       msPlayed: 200_000,
       kind: 'track',
