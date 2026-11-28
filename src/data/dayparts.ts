@@ -1,4 +1,5 @@
 import type { Play } from '../types'
+import { intl, intlLocale, isPt, tr } from '../lib/i18n'
 import { startDate } from './stats'
 
 /*
@@ -25,12 +26,29 @@ export interface Window {
   to: number
 }
 
+/** A window whose words are read when they're used, so they follow the page's language */
+function daypart(from: number, to: number, en: [string, string, string], pt: [string, string, string]): Window {
+  return {
+    from,
+    to,
+    get label() {
+      return tr(en[0], pt[0])
+    },
+    get when() {
+      return tr(en[1], pt[1])
+    },
+    get empty() {
+      return tr(en[2], pt[2])
+    },
+  }
+}
+
 /** In timeline order: the day starts at 6 AM, so the night is one block at the end */
 export const WINDOWS: readonly Window[] = [
-  { label: 'Mornings', when: 'In the mornings', empty: 'No music in the mornings.', from: 6, to: 12 },
-  { label: 'Afternoons', when: 'In the afternoons', empty: 'No music in the afternoons.', from: 12, to: 18 },
-  { label: 'Evenings', when: 'In the evenings', empty: 'No music in the evenings.', from: 18, to: 24 },
-  { label: 'Late nights', when: 'Late at night', empty: 'No music late at night.', from: 0, to: 6 },
+  daypart(6, 12, ['Mornings', 'In the mornings', 'No music in the mornings.'], ['Manhãs', 'De manhã', 'Nenhuma música de manhã.']),
+  daypart(12, 18, ['Afternoons', 'In the afternoons', 'No music in the afternoons.'], ['Tardes', 'À tarde', 'Nenhuma música à tarde.']),
+  daypart(18, 24, ['Evenings', 'In the evenings', 'No music in the evenings.'], ['Noites', 'À noite', 'Nenhuma música à noite.']),
+  daypart(0, 6, ['Late nights', 'Late at night', 'No music late at night.'], ['Madrugadas', 'De madrugada', 'Nenhuma música de madrugada.']),
 ]
 
 /** An artist has to be at least this much of a window's music to count as standing out in it */
@@ -149,16 +167,21 @@ export function strongestLean(leans: readonly DaypartLean[]): DaypartLean | null
   return best
 }
 
-const times = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
+const times = () => intl('times', () => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }))
 
 /** "3×", "2.4×", "12×" */
 export function formatTimes(x: number): string {
-  return `${times.format(x >= 10 ? Math.round(x) : Math.round(x * 10) / 10)}×`
+  return `${times().format(x >= 10 ? Math.round(x) : Math.round(x * 10) / 10)}×`
 }
 
 /** One plain sentence about a window, true to how its artist was picked */
 export function leanSentence(l: DaypartLean): string {
   if (l.kind === 'none' || !l.artist) return l.empty
+  if (isPt()) {
+    if (l.kind === 'top') return `${l.when}, quem mais toca é ${l.artist}.`
+    if (l.vsRest === Infinity) return `${l.when}, você ouve ${l.artist}, e nunca no resto do dia.`
+    return `${l.when}, ${l.artist} toca ${formatTimes(l.vsRest)} mais que no resto do dia.`
+  }
   if (l.kind === 'top') return `${l.when} you play ${l.artist} most.`
   if (l.vsRest === Infinity) return `${l.when} you lean on ${l.artist}, and you never play them the rest of the day.`
   return `${l.when} you lean on ${l.artist}: ${formatTimes(l.vsRest)} more than the rest of the day.`

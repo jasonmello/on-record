@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { filesFromDrop, type PickedFiles } from '../lib/dropFiles'
+import { isPt, tr } from '../lib/i18n'
 import { COARSE } from '../lib/pointer'
 
 interface Props {
@@ -19,7 +20,10 @@ export function DropZone({ onFiles }: Props) {
       className={dragging ? 'sleeve is-dragging' : 'sleeve'}
       role="button"
       tabIndex={0}
-      aria-label="Drop your Spotify, Apple Music, YouTube Music or Last.fm data here, or press Enter to choose files"
+      aria-label={tr(
+        'Drop your Spotify, Apple Music, YouTube Music or Last.fm data here, or press Enter to choose files',
+        'Solte aqui seus dados do Spotify, Apple Music, YouTube Music ou Last.fm, ou aperte Enter para escolher os arquivos',
+      )}
       onClick={openPicker}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -58,33 +62,42 @@ export function DropZone({ onFiles }: Props) {
         <p className="sleeve__title">
           {dragging ? (
             <>
-              Drop it
+              {tr('Drop it', 'Pode soltar')}
               <br />
-              <em>right here.</em>
+              <em>{tr('right here.', 'aqui mesmo.')}</em>
             </>
           ) : (
             <>
               {/* Phones can't drag files, so there it's a tap */}
-              {COARSE ? 'Add your' : 'Drop your'}{' '}
+              {isPt() ? (COARSE ? 'Adicione seu' : 'Solte seu') : COARSE ? 'Add your' : 'Drop your'}{' '}
               <br className="sleeve__break" />
-              music export
+              {tr('music export', 'arquivo de música')}
               <br />
-              here.
+              {tr('here.', 'aqui.')}
             </>
           )}
         </p>
         <p className="sleeve__hint">
-          The <code>.zip</code> from Spotify, Apple or Google Takeout
-          <span className="landing__more"> (every part, if Apple sent several), or the folder it unzips to</span>, or a Last.fm <code>.csv</code>.
+          {isPt() ? (
+            <>
+              O <code>.zip</code> do Spotify, da Apple ou do Google Takeout
+              <span className="landing__more"> (todas as partes, se a Apple mandou várias), ou a pasta que sai dele</span>, ou um <code>.csv</code> do Last.fm.
+            </>
+          ) : (
+            <>
+              The <code>.zip</code> from Spotify, Apple or Google Takeout
+              <span className="landing__more"> (every part, if Apple sent several), or the folder it unzips to</span>, or a Last.fm <code>.csv</code>.
+            </>
+          )}
         </p>
         <span className="sleeve__cta" aria-hidden="true">
           <b>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
             </svg>
-            Choose file
+            {tr('Choose file', 'Escolher arquivo')}
           </b>
-          {!COARSE && <span>or drag it here</span>}
+          {!COARSE && <span>{tr('or drag it here', 'ou arraste para cá')}</span>}
         </span>
       </div>
     </div>

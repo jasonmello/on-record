@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dayDetail, songStats } from '../../src/data/insights'
-import { estimateDurations, lastfmReader, looksLikeLastfm, scrobbleTime } from '../../src/data/lastfm'
+import { estimateDurations, hasLastfmHeader, lastfmReader, looksLikeLastfm, scrobbleTime } from '../../src/data/lastfm'
 import { loadFiles, loadSample, type PlayActivityBudget } from '../../src/data/load'
 import { tallySongs } from '../../src/data/lovehate'
 import { COUNTED_PLAY_MS, dayNumber, platforms, replayCurve, scrobblesLeftOut, summarize, wearOut } from '../../src/data/stats'
@@ -78,6 +78,43 @@ describe('lastfmReader', () => {
     expect(skippedRows).toBe(3)
     // Only the 1970 row: no artist or no date at all were never a usable scrobble
     expect(undatedRows).toBe(1)
+  })
+})
+
+describe('an export with a header (uts, utc_time, MusicBrainz ids)', () => {
+  const HEADER = 'uts,utc_time,artist,artist_mbid,album,album_mbid,track,track_mbid\n'
+  const row = (time: number, artist: string, album: string, track: string) =>
+    `"${Math.floor(time / 1000)}","${stamp(time)}","${artist}","05071a7e-e71c-4306-a509-591cd3686893","${album}","","${track}","0dd63f54-a33f-380c-ac96-44e2ed65400d"\n`
+  const text =
+    HEADER +
+    row(START + 4 * MINUTE + 30_000, 'Angels & Airwaves', 'I-Empire', 'Breathe') +
+    row(START, 'Angels & Airwaves', 'I-Empire', 'Everything’s Magic') +
+    '"1","01 Jan 1970, 00:00","X JAPAN","","","","Rusty Nail",""\n'
+
+  it('is recognized by its header', () => {
+    expect(hasLastfmHeader(text)).toBe(true)
+    expect(hasLastfmHeader('A,Album,Song,"06 Nov 2026, 20:57"\n')).toBe(false)
+    expect(looksLikeLastfm(text, true)).toBe(true)
+    expect(looksLikeLastfm('uts,utc_time,artist,track\nnot-a-number,x,A,B\n', true)).toBe(false)
+  })
+
+  it('takes the time from the timestamp, to the second, and copies no MusicBrainz ids', () => {
+    const reader = lastfmReader(true)
+    reader.push(text)
+    const { scrobbles, skippedRows, undatedRows } = reader.end()
+    expect(scrobbles.map((s) => [s.start, s.title, s.album])).toEqual([
+      [START + 4 * MINUTE + 30_000, 'Breathe', 'I-Empire'],
+      [START, 'Everything’s Magic', 'I-Empire'],
+    ])
+    expect(Object.keys(scrobbles[0]).sort()).toEqual(['album', 'artist', 'start', 'title'])
+    expect([skippedRows, undatedRows]).toEqual([1, 1])
+  })
+
+  it('loads when dropped by itself', async () => {
+    const result = await loadFiles([new File([text], 'scrobbles-someone-1795888065.csv')])
+    expect(result.sources).toEqual(['lastfm'])
+    expect(result.plays.map((p) => p.title)).toEqual(['Everything’s Magic', 'Breathe'])
+    expect(result.undatedRows).toBe(1)
   })
 })
 
@@ -218,7 +255,7 @@ describe('loadFiles with a Last.fm export', () => {
   it('says what a Last.fm export looks like when a CSV has nothing to do with Apple', async () => {
     const result = await loadFiles([file('artist,album,track,date\nA,B,Song,"06 Nov 2026, 20:57"\n', 'scrobbles.csv')])
     expect(result.plays).toHaveLength(0)
-    expect(result.warnings).toEqual(['scrobbles.csv: skipped (not a history file; a Last.fm export has four columns and no header)'])
+    expect(result.warnings).toEqual(['scrobbles.csv: skipped (not a history file; a Last.fm export has artist, album, track and time columns, with no header or with uts, utc_time, artist, album and track in it)'])
   })
 
   it('does not open a scrobble CSV inside a zip', async () => {

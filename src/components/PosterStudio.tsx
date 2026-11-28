@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useSize } from '../lib/hooks'
+import { isPt, tr } from '../lib/i18n'
 import { COARSE } from '../lib/pointer'
 import { SCROBBLE_RED, SERIES, SPOTIFY_GREEN } from '../lib/palette'
 import { InCards, OnStage } from '../lib/stage'
@@ -14,27 +15,28 @@ import { useCloseOnBack } from '../lib/back'
  * it or (on phones) send it straight to the share sheet. Rendered on-device.
  */
 
-const DESIGNS: { value: PosterDesign; label: string }[] = [
-  { value: 'deep', label: 'Deep dive' },
-  { value: 'record', label: 'The Record' },
-  { value: 'sleeve', label: 'Sleeve' },
-  { value: 'annotated', label: 'Annotated' },
+// Functions rather than constants, so the names follow the page's language
+const designs = (): { value: PosterDesign; label: string }[] => [
+  { value: 'deep', label: tr('Deep dive', 'Mergulho') },
+  { value: 'record', label: tr('The Record', 'O Disco') },
+  { value: 'sleeve', label: tr('Sleeve', 'Capa') },
+  { value: 'annotated', label: tr('Annotated', 'Anotado') },
   // Archived for now (renderers kept in viz/poster.ts): macro, constellation, pulse
 ]
 
 /** On a phone's card the names are short enough for one row */
-const CARD_DESIGNS: { value: PosterDesign; label: string }[] = [
-  { value: 'deep', label: 'Deep dive' },
-  { value: 'record', label: 'Record' },
-  { value: 'sleeve', label: 'Sleeve' },
-  { value: 'annotated', label: 'Annotated' },
+const cardDesigns = (): { value: PosterDesign; label: string }[] => [
+  { value: 'deep', label: tr('Deep dive', 'Mergulho') },
+  { value: 'record', label: tr('Record', 'Disco') },
+  { value: 'sleeve', label: tr('Sleeve', 'Capa') },
+  { value: 'annotated', label: tr('Annotated', 'Anotado') },
 ]
 
 /** iPhone and iPad (which calls itself a Mac): there the share sheet's "Save Image" is the way into Photos */
 const IOS = COARSE && typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 
 /** On phones and tablets saving goes through the share sheet, the only way a web page can reach the camera roll */
-const SAVE_LABEL = IOS ? 'Save to Photos' : 'Save or share…'
+const saveLabel = () => (IOS ? tr('Save to Photos', 'Salvar em Fotos') : tr('Save or share…', 'Salvar ou compartilhar…'))
 
 /** Every poster carries the same title */
 const TITLE = 'My Listening Record'
@@ -45,13 +47,13 @@ const ULTRA_SCALES = [4, 3, 2]
 /** The full-size poster, then smaller fallbacks for phones whose canvas gives out on a big record */
 const FULL_SCALES = [1, 0.75, 0.5]
 
-const PAPERS: { value: PosterPaper; label: string; swatch: string; deepOnly?: boolean; notDeep?: boolean }[] = [
-  { value: 'midnight', label: 'Black', swatch: '#0e0d12' },
-  { value: 'cream', label: 'Cream', swatch: '#efe8da', notDeep: true },
+const papersAll = (): { value: PosterPaper; label: string; swatch: string; deepOnly?: boolean; notDeep?: boolean }[] => [
+  { value: 'midnight', label: tr('Black', 'Preto'), swatch: '#0e0d12' },
+  { value: 'cream', label: tr('Cream', 'Creme'), swatch: '#efe8da', notDeep: true },
   // Only the Deep dive is drawn in glass; the other designs would just be pale gray
   {
     value: 'glass',
-    label: 'Glass',
+    label: tr('Glass', 'Vidro'),
     swatch: 'linear-gradient(135deg, #ececf0 42%, #4fe3ff 50%, #2a6dff 56%, #ff2d55 64%, #ececf0 72%)',
     deepOnly: true,
   },
@@ -61,6 +63,13 @@ const PAPERS: { value: PosterPaper; label: string; swatch: string; deepOnly?: bo
 
 /** Names for the color picker's swatches, which are the chart colors in their usual order */
 const ACCENT_NAMES = ['Pink', 'Teal', 'Orange', 'Green', 'Purple', 'Ochre', 'Blue', 'Lime', 'Magenta', 'Brick']
+const ACCENT_NAMES_PT = ['Rosa', 'Verde-água', 'Laranja', 'Verde', 'Roxo', 'Ocre', 'Azul', 'Lima', 'Magenta', 'Tijolo']
+
+/** A swatch's name in the page's language */
+const accentName = (color: string) => {
+  const i = SERIES.indexOf(color)
+  return (isPt() ? ACCENT_NAMES_PT[i] : ACCENT_NAMES[i]) ?? tr('Gray', 'Cinza')
+}
 
 /** Reads as a muddy version of the Scrobble background's red, so that background doesn't offer it */
 const BRICK = SERIES[ACCENT_NAMES.indexOf('Brick')]
@@ -99,7 +108,7 @@ function PosterZoom({ width, height, design, children }: PosterZoomProps) {
       </div>
       {zoomed && (
         <button type="button" className="chip-button studio__unzoom" onClick={reset}>
-          Zoom out
+          {tr('Zoom out', 'Afastar')}
         </button>
       )}
     </>
@@ -155,7 +164,7 @@ export function PosterStudio({ data, design, onDesign }: Props) {
   const cssH = (cssW * spec.height) / spec.width
   const hasUltra = design === 'deep'
   const hasAccent = design === 'deep'
-  const papers = PAPERS.filter((p) => (design === 'deep' ? !p.notDeep : !p.deepOnly))
+  const papers = papersAll().filter((p) => (design === 'deep' ? !p.notDeep : !p.deepOnly))
   // A background one design doesn't have is kept while you look at it, which draws black meanwhile
   const activePaper = papers.some((p) => p.value === paper) ? paper : 'midnight'
   const yearAccent = data.tracklist[0]?.color ?? SERIES[0]
@@ -346,25 +355,37 @@ export function PosterStudio({ data, design, onDesign }: Props) {
   const accentNote = (short: boolean) =>
     pick === null ? (
       paperRed || paperGreen ? (
-        short ? 'This background’s' : `${paperRed ? 'Red' : 'Green'}, to go with this background`
+        short ? (
+          tr('This background’s', 'A deste fundo')
+        ) : paperRed ? (
+          tr('Red, to go with this background', 'Vermelho, para combinar com este fundo')
+        ) : (
+          tr('Green, to go with this background', 'Verde, para combinar com este fundo')
+        )
       ) : short ? (
-        'Your #1 artist’s'
+        tr('Your #1 artist’s', 'A do seu artista nº 1')
       ) : (
-        'From your #1 artist, so it changes with the year'
+        tr('From your #1 artist, so it changes with the year', 'Vem do seu artista nº 1, então muda com o ano')
       )
     ) : (
       <button type="button" className="studio__reset" onClick={() => setAccentPick(null)}>
-        {paperRed ? 'Use red' : paperGreen ? 'Use green' : short ? 'Use #1 artist’s' : 'Use my #1 artist’s color'}
+        {paperRed
+          ? tr('Use red', 'Usar vermelho')
+          : paperGreen
+            ? tr('Use green', 'Usar verde')
+            : short
+              ? tr('Use #1 artist’s', 'Usar a do nº 1')
+              : tr('Use my #1 artist’s color', 'Usar a cor do meu artista nº 1')}
       </button>
     )
   const accentRow = (
-    <div className="studio__accents" role="group" aria-label="Color">
+    <div className="studio__accents" role="group" aria-label={tr('Color', 'Cor')}>
       {accents.map((color) => (
         <button
           key={color}
           type="button"
           className="studio__accent"
-          aria-label={`${color === SCROBBLE_RED ? 'Red' : color === SPOTIFY_GREEN ? 'Spotify green' : (ACCENT_NAMES[SERIES.indexOf(color)] ?? 'Gray')}${color === yearAccent ? ', your #1 artist’s color' : ''}`}
+          aria-label={`${color === SCROBBLE_RED ? tr('Red', 'Vermelho') : color === SPOTIFY_GREEN ? tr('Spotify green', 'Verde do Spotify') : accentName(color)}${color === yearAccent ? tr(', your #1 artist’s color', ', a cor do seu artista nº 1') : ''}`}
           aria-pressed={activeAccent === color}
           onClick={() => pickAccent(color)}
         >
@@ -381,7 +402,7 @@ export function PosterStudio({ data, design, onDesign }: Props) {
         className="studio__canvas"
         style={{ width: cssW, height: cssH }}
         role="img"
-        aria-label={`Preview of your ${design} poster`}
+        aria-label={tr(`Preview of your ${design} poster`, `Prévia do seu pôster ${designs().find((d) => d.value === design)?.label ?? design}`)}
       />
       {pressReady && <img className="studio__press" src={pressReady} alt="" draggable={false} />}
     </>
@@ -412,31 +433,37 @@ export function PosterStudio({ data, design, onDesign }: Props) {
         {preview}
         {short && (
           <p className="studio__notice" role="status">
-            {short.made ? `This phone could only make it ${short.made.width} × ${short.made.height} px.` : 'This phone couldn’t make the image. Try again.'}
+            {short.made
+              ? tr(`This phone could only make it ${short.made.width} × ${short.made.height} px.`, `Este celular só conseguiu fazer em ${short.made.width} × ${short.made.height} px.`)
+              : tr('This phone couldn’t make the image. Try again.', 'Este celular não conseguiu fazer a imagem. Tente de novo.')}
           </p>
         )}
         {sheet ? (
-          <div className="studio__sheet" role="group" aria-label="Customize poster" onKeyDown={onSheetKey}>
+          <div className="studio__sheet" role="group" aria-label={tr('Customize poster', 'Personalizar pôster')} onKeyDown={onSheetKey}>
             <div className="studio__row">
-              <span className="studio__label">Size</span>
+              <span className="studio__label">{tr('Size', 'Tamanho')}</span>
               {sizes.length > 1 && (
                 <Segmented
                   className="studio__sizes"
-                  label="Poster size"
+                  label={tr('Poster size', 'Tamanho do pôster')}
                   value={activeSize}
                   onChange={setSize}
                   options={sizes.map((key) => ({ value: key, label: `${POSTER_SIZES[key].label} ${POSTER_SIZES[key].ratio}` }))}
                 />
               )}
               <span className="studio__note">
-                {sizes.length > 1 ? `${spec.note}, ` : `${spec.label} ${spec.ratio} only, for ${spec.note}: `}
+                {sizes.length > 1 ? `${spec.note}, ` : tr(`${spec.label} ${spec.ratio} only, for ${spec.note}: `, `Só ${spec.label} ${spec.ratio}, para ${spec.note}: `)}
                 {spec.width} × {spec.height} px.
-                {hasUltra && ` Ultra HD goes up to ${spec.width * ULTRA_SCALES[0]} × ${spec.height * ULTRA_SCALES[0]}.`}
+                {hasUltra &&
+                  tr(
+                    ` Ultra HD goes up to ${spec.width * ULTRA_SCALES[0]} × ${spec.height * ULTRA_SCALES[0]}.`,
+                    ` O Ultra HD vai até ${spec.width * ULTRA_SCALES[0]} × ${spec.height * ULTRA_SCALES[0]}.`,
+                  )}
               </span>
             </div>
             <div className="studio__row">
-              <span className="studio__label">Background</span>
-              <div className="studio__papers" role="group" aria-label="Background">
+              <span className="studio__label">{tr('Background', 'Fundo')}</span>
+              <div className="studio__papers" role="group" aria-label={tr('Background', 'Fundo')}>
                 {papers.map((p) => (
                   <button
                     key={p.value}
@@ -458,7 +485,7 @@ export function PosterStudio({ data, design, onDesign }: Props) {
               <div className="studio__row">
                 {/* The note shares the label's line, so the poster above keeps its room */}
                 <div className="studio__head">
-                  <span className="studio__label">Color</span>
+                  <span className="studio__label">{tr('Color', 'Cor')}</span>
                   <span className="studio__note">{accentNote(true)}</span>
                 </div>
                 {accentRow}
@@ -467,27 +494,27 @@ export function PosterStudio({ data, design, onDesign }: Props) {
             <div className="studio__bar">
               {canShare && (
                 <button type="button" className="button button--ghost studio__more" onClick={download} disabled={busy !== null}>
-                  {busy === 'download' ? 'Rendering…' : 'Download'}
+                  {busy === 'download' ? tr('Rendering…', 'Gerando…') : tr('Download', 'Baixar')}
                 </button>
               )}
               {hasUltra &&
                 (ultraReady ? (
                   <button type="button" className="button button--ghost studio__more" onClick={() => shareUltra(ultraReady)}>
-                    {mobile ? 'Share Ultra HD' : 'Save Ultra HD'}
+                    {mobile ? tr('Share Ultra HD', 'Compartilhar Ultra HD') : tr('Save Ultra HD', 'Salvar Ultra HD')}
                   </button>
                 ) : (
                   <button type="button" className="button button--ghost studio__more" onClick={downloadUltra} disabled={busy !== null}>
-                    {busy === 'ultra' ? 'Rendering…' : mobile ? 'Make Ultra HD' : 'Ultra HD'}
+                    {busy === 'ultra' ? tr('Rendering…', 'Gerando…') : mobile ? tr('Make Ultra HD', 'Fazer Ultra HD') : 'Ultra HD'}
                   </button>
                 ))}
               <button type="button" className="button studio__done" ref={doneRef} onClick={closeSheet}>
-                Done
+                {tr('Done', 'Pronto')}
               </button>
             </div>
           </div>
         ) : (
           <>
-            <Segmented className="studio__designs" label="Poster design" value={design} onChange={onDesign} options={CARD_DESIGNS} />
+            <Segmented className="studio__designs" label={tr('Poster design', 'Modelo do pôster')} value={design} onChange={onDesign} options={cardDesigns()} />
             <div className="studio__bar">
               <button
                 type="button"
@@ -500,7 +527,7 @@ export function PosterStudio({ data, design, onDesign }: Props) {
                   <circle cx="13" cy="6" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
                   <circle cx="7" cy="14" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
                 </svg>
-                Customize
+                {tr('Customize', 'Personalizar')}
               </button>
               <button type="button" className="button studio__share" onClick={canShare ? share : download} disabled={busy !== null}>
                 {canShare && (
@@ -509,7 +536,7 @@ export function PosterStudio({ data, design, onDesign }: Props) {
                     <path d="M6.5 9.5H5a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 5 17.5h10a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 15 9.5h-1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                   </svg>
                 )}
-                {busy === 'share' || busy === 'download' ? 'Rendering…' : canShare ? 'Share' : 'Download PNG'}
+                {busy === 'share' || busy === 'download' ? tr('Rendering…', 'Gerando…') : canShare ? tr('Share', 'Compartilhar') : tr('Download PNG', 'Baixar PNG')}
               </button>
             </div>
           </>
@@ -524,14 +551,14 @@ export function PosterStudio({ data, design, onDesign }: Props) {
 
       <div className="studio__controls">
         <div className="field">
-          <span className="field__label">Design</span>
-          <Segmented label="Poster design" scrollable value={design} onChange={onDesign} options={DESIGNS} />
+          <span className="field__label">{tr('Design', 'Modelo')}</span>
+          <Segmented label={tr('Poster design', 'Modelo do pôster')} scrollable value={design} onChange={onDesign} options={designs()} />
         </div>
 
         <div className="field">
-          <span className="field__label">Size</span>
+          <span className="field__label">{tr('Size', 'Tamanho')}</span>
           <Segmented
-            label="Poster size"
+            label={tr('Poster size', 'Tamanho do pôster')}
             value={activeSize}
             onChange={setSize}
             options={sizes.map((key) => ({
@@ -545,8 +572,8 @@ export function PosterStudio({ data, design, onDesign }: Props) {
         </div>
 
         <div className="field">
-          <span className="field__label">Background</span>
-          <div className="swatches" role="group" aria-label="Background">
+          <span className="field__label">{tr('Background', 'Fundo')}</span>
+          <div className="swatches" role="group" aria-label={tr('Background', 'Fundo')}>
             {papers.map((p) => (
               <button key={p.value} type="button" className="swatch" aria-pressed={activePaper === p.value} onClick={() => setPaper(p.value)}>
                 <i style={{ background: p.swatch }} />
@@ -558,7 +585,7 @@ export function PosterStudio({ data, design, onDesign }: Props) {
 
         {hasAccent && (
           <div className="field">
-            <span className="field__label">Color</span>
+            <span className="field__label">{tr('Color', 'Cor')}</span>
             {accentRow}
             <span className="field__note">{accentNote(false)}</span>
           </div>
@@ -567,20 +594,20 @@ export function PosterStudio({ data, design, onDesign }: Props) {
         {mobile ? (
           <div className="studio__actions">
             <button type="button" className="button button--big" onClick={share} disabled={busy !== null}>
-              {busy === 'share' ? 'Rendering…' : SAVE_LABEL}
+              {busy === 'share' ? tr('Rendering…', 'Gerando…') : saveLabel()}
             </button>
             <button type="button" className="button button--big button--ghost" onClick={download} disabled={busy !== null}>
-              {busy === 'download' ? 'Rendering…' : '↓ Download PNG'}
+              {busy === 'download' ? tr('Rendering…', 'Gerando…') : tr('↓ Download PNG', '↓ Baixar PNG')}
             </button>
           </div>
         ) : (
           <div className="studio__actions">
             <button type="button" className="button button--big" onClick={download} disabled={busy !== null}>
-              {busy === 'download' ? 'Rendering…' : '↓ Download PNG'}
+              {busy === 'download' ? tr('Rendering…', 'Gerando…') : tr('↓ Download PNG', '↓ Baixar PNG')}
             </button>
             {canShare && (
               <button type="button" className="button button--big button--ghost" onClick={share} disabled={busy !== null}>
-                {busy === 'share' ? 'Rendering…' : 'Share…'}
+                {busy === 'share' ? tr('Rendering…', 'Gerando…') : tr('Share…', 'Compartilhar…')}
               </button>
             )}
           </div>
@@ -588,28 +615,39 @@ export function PosterStudio({ data, design, onDesign }: Props) {
         {short && (
           <p className="studio__notice" role="status">
             {short.made
-              ? `This device could only make it ${short.made.width} × ${short.made.height} px, not the full ${spec.width} × ${spec.height}. A computer can make it full size.`
-              : 'This device couldn’t make the image. Try again, or make it on a computer.'}
+              ? tr(
+                  `This device could only make it ${short.made.width} × ${short.made.height} px, not the full ${spec.width} × ${spec.height}. A computer can make it full size.`,
+                  `Este aparelho só conseguiu fazer em ${short.made.width} × ${short.made.height} px, não nos ${spec.width} × ${spec.height} completos. Um computador consegue fazer no tamanho todo.`,
+                )
+              : tr('This device couldn’t make the image. Try again, or make it on a computer.', 'Este aparelho não conseguiu fazer a imagem. Tente de novo, ou faça num computador.')}
           </p>
         )}
         {hasUltra && (
           <div className="studio__ultra">
             {ultraReady ? (
               <button type="button" className="button" onClick={() => shareUltra(ultraReady)}>
-                {IOS ? 'Save Ultra HD to Photos' : 'Save or share Ultra HD…'}
+                {IOS ? tr('Save Ultra HD to Photos', 'Salvar Ultra HD em Fotos') : tr('Save or share Ultra HD…', 'Salvar ou compartilhar Ultra HD…')}
               </button>
             ) : (
               <button type="button" className="button button--ghost" onClick={downloadUltra} disabled={busy !== null}>
-                {busy === 'ultra' ? 'Rendering… this takes a moment' : mobile ? 'Make Ultra HD' : '↓ Ultra HD PNG'}
+                {busy === 'ultra'
+                  ? tr('Rendering… this takes a moment', 'Gerando… isso leva um tempinho')
+                  : mobile
+                    ? tr('Make Ultra HD', 'Fazer Ultra HD')
+                    : tr('↓ Ultra HD PNG', '↓ PNG Ultra HD')}
               </button>
             )}
             <span className="field__note">
-              Up to {spec.width * ULTRA_SCALES[0]} × {spec.height * ULTRA_SCALES[0]} px. Zoom in until every groove is a single day.
+              {tr(
+                `Up to ${spec.width * ULTRA_SCALES[0]} × ${spec.height * ULTRA_SCALES[0]} px. Zoom in until every groove is a single day.`,
+                `Até ${spec.width * ULTRA_SCALES[0]} × ${spec.height * ULTRA_SCALES[0]} px. Dê zoom até cada sulco ser um único dia.`,
+              )}
             </span>
           </div>
         )}
         <p className="hint">
-          {COARSE && 'Pinch the poster to zoom in, or touch and hold it to save it. '}Made right here on your device. Nothing is uploaded.
+          {COARSE && tr('Pinch the poster to zoom in, or touch and hold it to save it. ', 'Faça pinça no pôster para dar zoom, ou toque e segure para salvar. ')}
+          {tr('Made right here on your device. Nothing is uploaded.', 'Feito aqui mesmo no seu aparelho. Nada é enviado.')}
         </p>
       </div>
     </div>

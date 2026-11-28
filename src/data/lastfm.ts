@@ -1,11 +1,14 @@
 import type { Play } from '../types'
 import { shareSpotifyIds, stringPool } from './apple'
-import { csvReader, readCsv } from './csv'
+import { csvReader, headerKey, readCsv } from './csv'
 import { COUNTED_PLAY_MS } from './stats'
 
 /*
- * Last.fm scrobble exports: a CSV with no header and four columns, artist, album, track
- * and a time like "06 Nov 2026, 20:57". The name is usually just a username, so a file
+ * Last.fm scrobble exports, in either of two layouts. lastfm-to-csv writes a CSV with no
+ * header and four columns, artist, album, track and a time like "06 Nov 2026, 20:57".
+ * Other tools (mainstream.ghan.nl's export, for one) write a header, with the time as a Unix
+ * timestamp (uts) and in that same text form (utc_time), and MusicBrainz ids nobody here
+ * needs, which are never copied. The name is usually just a username, so a file
  * is recognized by what it holds (looksLikeLastfm), and only when it's dropped by itself:
  * the loader never goes looking for one inside a zip or a folder, where Apple keeps its
  * purchase and account files.
@@ -17,6 +20,8 @@ import { COUNTED_PLAY_MS } from './stats'
 
 /** `extra` should always be empty: a fifth column means this is some other kind of CSV */
 const COLUMNS = ['artist', 'album', 'track', 'date', 'extra'] as const
+/** The columns read from an export with a header, found by name */
+const HEADER_COLUMNS = ['uts', 'utc_time', 'artist', 'album', 'track'] as const
 
 const DATE = /^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}), (\d{2}):(\d{2})$/
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -76,6 +81,20 @@ export function scrobbleTime(text: string): number | null {
   return time
 }
 
+/** When a Unix timestamp in seconds says a scrobble started, or null for a placeholder like 1 Jan 1970 */
+function utsTime(text: string): number | null {
+  if (!/^\d{9,11}$/.test(text)) return null
+  const time = Number(text) * 1000
+  return time < EARLIEST ? null : time
+}
+
+/** True when a CSV's first line is a scrobble export's header: a time (uts or utc_time), an artist and a track */
+export function hasLastfmHeader(head: string): boolean {
+  const end = head.indexOf('\n')
+  const names = new Set((end < 0 ? head : head.slice(0, end)).split(',').map((n) => headerKey(n.replace(/"/g, ''))))
+  return (names.has('uts') || names.has('utctime')) && names.has('artist') && names.has('track')
+}
+
 /**
  * True if the start of a CSV is a scrobble export. Every row has to fit, so another CSV
  * that happens to have four columns isn't read. `whole` says the text is the entire file;
@@ -83,6 +102,15 @@ export function scrobbleTime(text: string): number | null {
  */
 export function looksLikeLastfm(head: string, whole: boolean): boolean {
   const text = whole ? head : head.slice(0, head.lastIndexOf('\n') + 1)
+  if (hasLastfmHeader(text)) {
+    let dated = 0
+    let fits = true
+    readCsv(text, HEADER_COLUMNS, (row) => {
+      if (!row.artist || !row.track || (row.uts && !/^\d+$/.test(row.uts)) || (row.utc_time && !DATE.test(row.utc_time))) fits = false
+      if (row.uts || row.utc_time) dated++
+    })
+    return fits && dated > 0
+  }
   let dated = 0
   let fits = true
   readCsv(
@@ -105,26 +133,28 @@ export interface LastfmReader {
   end(): Omit<LastfmFile, 'name'>
 }
 
-/** Reads a scrobble export piece by piece, as csvReader does */
-export function lastfmReader(): LastfmReader {
+/** Reads a scrobble export piece by piece, as csvReader does. `header` says which layout it is (hasLastfmHeader). */
+export function lastfmReader(header = false): LastfmReader {
   const own = stringPool()
   const scrobbles: Scrobble[] = []
   let skippedRows = 0
   let undatedRows = 0
-  const reader = csvReader(
-    COLUMNS,
-    (row) => {
-      const start = scrobbleTime(row.date)
-      if (start === null || !row.artist || !row.track) {
-        skippedRows++
-        // No date at all is the song playing as the export ran, which was never a scrobble
-        if (start === null && row.date && row.artist && row.track) undatedRows++
-        return
-      }
-      scrobbles.push({ start, artist: own(row.artist), album: own(row.album), title: own(row.track) })
-    },
-    { headerless: true },
-  )
+  const take = (row: { artist: string; album: string; track: string }, start: number | null, hasDate: boolean) => {
+    if (start === null || !row.artist || !row.track) {
+      skippedRows++
+      // No date at all is the song playing as the export ran, which was never a scrobble
+      if (start === null && hasDate && row.artist && row.track) undatedRows++
+      return
+    }
+    scrobbles.push({ start, artist: own(row.artist), album: own(row.album), title: own(row.track) })
+  }
+  const reader = header
+    ? csvReader(HEADER_COLUMNS, (row) => {
+        // The timestamp is to the second, so it's the better of the two
+        const start = row.uts ? utsTime(row.uts) : scrobbleTime(row.utc_time)
+        take(row, start, Boolean(row.uts || row.utc_time))
+      })
+    : csvReader(COLUMNS, (row) => take(row, scrobbleTime(row.date), Boolean(row.date)), { headerless: true })
   return {
     push: reader.push,
     rows: () => scrobbles.length + skippedRows,

@@ -1,5 +1,6 @@
 import type { Play } from '../types'
-import { formatDate, formatDuration, formatHour, formatNumber, formatTime } from '../lib/format'
+import { formatDate, formatDuration, formatHour, formatNumber, formatPlays, formatTime } from '../lib/format'
+import { isPt, plural, tr } from '../lib/i18n'
 import { COUNTED_PLAY_MS, dayNumber, fromDayNumber, isSkip, startDate, trackKey, type FunStats, type Summary } from './stats'
 
 /*
@@ -238,11 +239,21 @@ export interface Daypart {
 }
 
 const DAYPARTS = [
-  { label: 'After hours', hours: '12–5 AM', from: 0, to: 5 },
-  { label: 'Mornings', hours: '5 AM–12 PM', from: 5, to: 12 },
-  { label: 'Afternoons', hours: '12–5 PM', from: 12, to: 17 },
-  { label: 'Evenings', hours: '5 PM–12 AM', from: 17, to: 24 },
+  { from: 0, to: 5 },
+  { from: 5, to: 12 },
+  { from: 12, to: 17 },
+  { from: 17, to: 24 },
 ]
+
+/** Labels are made when asked for, so they follow the page's language */
+function daypartLabels(i: number): { label: string; hours: string } {
+  return [
+    { label: tr('After hours', 'Madrugadas'), hours: tr('12–5 AM', '0h–5h') },
+    { label: tr('Mornings', 'Manhãs'), hours: tr('5 AM–12 PM', '5h–12h') },
+    { label: tr('Afternoons', 'Tardes'), hours: tr('12–5 PM', '12h–17h') },
+    { label: tr('Evenings', 'Noites'), hours: tr('5 PM–12 AM', '17h–0h') },
+  ][i]
+}
 
 /** The artist you reach for at each part of the day */
 export function dayparts(plays: Play[]): Daypart[] {
@@ -255,7 +266,7 @@ export function dayparts(plays: Play[]): Daypart[] {
   }
   return DAYPARTS.map((d, i) => {
     const [top] = topEntries(maps[i], 1)
-    return { label: d.label, hours: d.hours, from: d.from, to: d.to, artist: top?.[0] ?? null, ms: top?.[1] ?? 0 }
+    return { ...daypartLabels(i), from: d.from, to: d.to, artist: top?.[0] ?? null, ms: top?.[1] ?? 0 }
   })
 }
 
@@ -612,9 +623,18 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
       out.push({
         text:
           a.skips === 0
-            ? `Skips ${pct(skipRate)} of everything. Never skipped ${name}, not once.`
-            : `Skips ${pct(skipRate)} of everything, but only ${pct(rate)} of ${name}.`,
-        proof: `${formatNumber(a.starts)} plays of ${name}, ${formatNumber(a.skips)} skipped`,
+            ? tr(
+                `Skips ${pct(skipRate)} of everything. Never skipped ${name}, not once.`,
+                `Você pula ${pct(skipRate)} de tudo. Nunca pulou ${name}, nem uma vez.`,
+              )
+            : tr(
+                `Skips ${pct(skipRate)} of everything, but only ${pct(rate)} of ${name}.`,
+                `Você pula ${pct(skipRate)} de tudo, mas só ${pct(rate)} de ${name}.`,
+              ),
+        proof: tr(
+          `${formatNumber(a.starts)} plays of ${name}, ${formatNumber(a.skips)} skipped`,
+          `${formatPlays(a.starts)} de ${name}, ${plural(a.skips, 'skipped', 'skipped', 'pulada', 'puladas')}`,
+        ),
         score: clamp((skipRate - rate) / 0.35) * 0.95,
       })
     }
@@ -623,8 +643,11 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
   if (rec.evergreen && rec.evergreen.activeMonths >= 6) {
     const e = rec.evergreen
     out.push({
-      text: `Played “${e.title}” in ${e.months} of the ${e.activeMonths} months you listened.`,
-      proof: `${e.artist}. No song turned up in more months`,
+      text: tr(
+        `Played “${e.title}” in ${e.months} of the ${e.activeMonths} months you listened.`,
+        `“${e.title}” tocou em ${e.months} dos ${e.activeMonths} meses em que você ouviu música.`,
+      ),
+      proof: tr(`${e.artist}. No song turned up in more months`, `${e.artist}. Nenhuma música apareceu em mais meses`),
       score: clamp((e.months / e.activeMonths - 0.35) / 0.5),
     })
   }
@@ -632,7 +655,7 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
   if (fun.onRepeat && fun.onRepeat.count >= 6) {
     const r = fun.onRepeat
     out.push({
-      text: `Played “${r.title}” ${r.count} times in one day.`,
+      text: tr(`Played “${r.title}” ${r.count} times in one day.`, `Ouviu “${r.title}” ${r.count} vezes num só dia.`),
       proof: `${r.artist}, ${formatDate(r.date)}`,
       score: clamp((r.count - 5) / 20),
     })
@@ -644,15 +667,15 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
   const peak = hours.reduce((best, h) => (h.ms > best.ms ? h : best), hours[0])
   if (night >= 0.3) {
     out.push({
-      text: `${pct(night)} of it was played after 9 PM.`,
-      proof: `Between 9 PM and 5 AM. Busiest hour: ${formatHour(peak.hour)}`,
+      text: tr(`${pct(night)} of it was played after 9 PM.`, `${pct(night)} de tudo tocou depois das 21h.`),
+      proof: tr(`Between 9 PM and 5 AM. Busiest hour: ${formatHour(peak.hour)}`, `Entre 21h e 5h. Hora mais cheia: ${formatHour(peak.hour)}`),
       score: clamp((night - 0.25) / 0.35),
     })
   } else if (morning >= 0.25) {
     const early = hours.filter((h) => h.hour >= 5 && h.hour < 10).reduce((best, h) => (h.ms > best.ms ? h : best))
     out.push({
-      text: `Already listening by ${formatHour(early.hour)}, most days.`,
-      proof: `${pct(morning)} of your listening happens between 5 and 10 AM`,
+      text: tr(`Already listening by ${formatHour(early.hour)}, most days.`, `Na maioria dos dias, já está ouvindo às ${formatHour(early.hour)}.`),
+      proof: tr(`${pct(morning)} of your listening happens between 5 and 10 AM`, `${pct(morning)} do que você ouve toca entre 5h e 10h`),
       score: clamp((morning - 0.2) / 0.3) * 0.8,
     })
   }
@@ -664,19 +687,22 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
       // "One in every N" only reads true while N rounds honestly; past that, count in tens
       const often =
         share >= 0.95
-          ? 'Nearly every minute'
+          ? tr('Nearly every minute', 'Quase todo minuto')
           : share >= 0.4
-            ? `${Math.round(share * 10)} of every 10 minutes`
-            : `One in every ${Math.round(1 / share)} minutes`
+            ? tr(`${Math.round(share * 10)} of every 10 minutes`, `${Math.round(share * 10)} de cada 10 minutos`)
+            : tr(`One in every ${Math.round(1 / share)} minutes`, `Um a cada ${Math.round(1 / share)} minutos`)
       out.push({
-        text: `${often} was ${top[0]}.`,
-        proof: `${formatDuration(top[1])} of ${top[0]}, ${pct(share)} of your music`,
+        text: isPt() ? `${often} ${share >= 0.95 ? 'foi' : 'foram'} de ${top[0]}.` : `${often} was ${top[0]}.`,
+        proof: tr(`${formatDuration(top[1])} of ${top[0]}, ${pct(share)} of your music`, `${formatDuration(top[1])} de ${top[0]}, ${pct(share)} da sua música`),
         score: clamp((share - 0.1) / 0.3),
       })
     } else if (share < 0.06 && summary.artists >= 300) {
       out.push({
-        text: `${formatNumber(summary.artists)} artists, and not one of them more than ${pct(share) === '0%' ? '1%' : pct(share)} of it.`,
-        proof: `Your top artist, ${top[0]}, is ${pct(share)} of your music`,
+        text: tr(
+          `${formatNumber(summary.artists)} artists, and not one of them more than ${pct(share) === '0%' ? '1%' : pct(share)} of it.`,
+          `${formatNumber(summary.artists)} artistas, e nenhum passa de ${pct(share) === '0%' ? '1%' : pct(share)} do total.`,
+        ),
+        proof: tr(`Your top artist, ${top[0]}, is ${pct(share)} of your music`, `Seu artista mais ouvido, ${top[0]}, é ${pct(share)} da sua música`),
         score: clamp((0.07 - share) / 0.05) * 0.8,
       })
     }
@@ -685,8 +711,11 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
   if (rec.marathon && rec.marathon.ms >= 5 * 3_600_000) {
     const m = rec.marathon
     out.push({
-      text: `Once listened for ${formatDuration(m.ms)} without stopping.`,
-      proof: `From ${formatTime(m.start)} on ${formatDate(m.start)}, ${formatNumber(m.plays)} plays`,
+      text: tr(`Once listened for ${formatDuration(m.ms)} without stopping.`, `Uma vez, ouviu ${formatDuration(m.ms)} sem parar.`),
+      proof: tr(
+        `From ${formatTime(m.start)} on ${formatDate(m.start)}, ${formatNumber(m.plays)} plays`,
+        `A partir das ${formatTime(m.start)} de ${formatDate(m.start)}, ${formatPlays(m.plays)}`,
+      ),
       score: clamp((m.ms / 3_600_000 - 4) / 8),
     })
   }
@@ -694,8 +723,8 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
   if (fun.longestStreak && fun.longestStreak.days >= 30) {
     const s = fun.longestStreak
     out.push({
-      text: `Played music ${formatNumber(s.days)} days in a row.`,
-      proof: `${formatDate(s.start)} to ${formatDate(s.end)}`,
+      text: tr(`Played music ${formatNumber(s.days)} days in a row.`, `Ouviu música ${formatNumber(s.days)} dias seguidos.`),
+      proof: tr(`${formatDate(s.start)} to ${formatDate(s.end)}`, `De ${formatDate(s.start)} a ${formatDate(s.end)}`),
       score: clamp((s.days - 20) / 200),
     })
   }
@@ -703,8 +732,8 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
   if (isAllTime && rec.forgotten && rec.forgotten.ms >= 20 * 3_600_000) {
     const f = rec.forgotten
     out.push({
-      text: `Spent ${formatDuration(f.ms)} with ${f.artist}. Then stopped.`,
-      proof: `Nothing since ${formatDate(f.lastPlayed)}`,
+      text: tr(`Spent ${formatDuration(f.ms)} with ${f.artist}. Then stopped.`, `Passou ${formatDuration(f.ms)} com ${f.artist}. Depois parou.`),
+      proof: tr(`Nothing since ${formatDate(f.lastPlayed)}`, `Nada desde ${formatDate(f.lastPlayed)}`),
       score: 0.55,
     })
   }
@@ -714,15 +743,23 @@ export function takes(plays: Play[], summary: Summary, rec: Records, fun: FunSta
   if (shuffle !== null && (shuffle >= 0.85 || (shuffle <= 0.1 && summary.musicMs > 0))) {
     const on = shuffle >= 0.85
     out.push({
-      text: on ? `Lets shuffle pick ${pct(shuffle)} of the time.` : `Shuffle? Only ${pct(shuffle)} of the time. You pick the order.`,
-      proof: `Shuffle was on for ${pct(shuffle)} of songs`,
+      text: on
+        ? tr(`Lets shuffle pick ${pct(shuffle)} of the time.`, `Deixa o modo aleatório escolher ${pct(shuffle)} das vezes.`)
+        : tr(`Shuffle? Only ${pct(shuffle)} of the time. You pick the order.`, `Modo aleatório? Só ${pct(shuffle)} das vezes. Você escolhe a ordem.`),
+      proof: tr(`Shuffle was on for ${pct(shuffle)} of songs`, `O modo aleatório estava ligado em ${pct(shuffle)} das músicas`),
       score: 0.4,
     })
   }
 
   out.push({
-    text: `${formatNumber(summary.totalMs / 3_600_000)} hours, ${formatNumber(summary.artists)} artists.`,
-    proof: `${formatNumber(summary.streams)} plays of 30 seconds or more`,
+    text: tr(
+      `${formatNumber(summary.totalMs / 3_600_000)} hours, ${formatNumber(summary.artists)} artists.`,
+      `${formatNumber(summary.totalMs / 3_600_000)} horas, ${formatNumber(summary.artists)} artistas.`,
+    ),
+    proof: tr(
+      `${formatNumber(summary.streams)} plays of 30 seconds or more`,
+      `${formatPlays(summary.streams)} de 30 segundos ou mais`,
+    ),
     score: 0,
   })
 

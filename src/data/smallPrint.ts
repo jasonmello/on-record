@@ -1,4 +1,5 @@
 import { formatDate, formatDuration, formatNumber, formatTime } from '../lib/format'
+import { isPt, tr } from '../lib/i18n'
 import type { Records } from './insights'
 import { WEAR_MAX, type FunStats, type WearOut } from './stats'
 
@@ -53,7 +54,10 @@ export function smallPrint(fun: FunStats, rec: Records, wear: WearOut | null, is
     out.push({
       key: 'repeat',
       // Non-breaking spaces keep "21 times in one day" together, so a line break falls after the title
-      line: [name(r.title), `, ${formatNumber(r.count)}\u00a0times\u00a0in\u00a0one\u00a0day.`],
+      line: [
+        name(r.title),
+        tr(`, ${formatNumber(r.count)}\u00a0times\u00a0in\u00a0one\u00a0day.`, `, ${formatNumber(r.count)}\u00a0vezes\u00a0num\u00a0só\u00a0dia.`),
+      ],
       proof: `${clipName(r.artist)}, ${formatDate(r.date)}`,
       score: clamp((r.count - 3) / 15),
     })
@@ -65,9 +69,14 @@ export function smallPrint(fun: FunStats, rec: Records, wear: WearOut | null, is
     const all = e.months === e.activeMonths
     out.push({
       key: 'evergreen',
-      line: [name(e.title), all ? ` played in all ${e.activeMonths} months you listened.` : ` played in ${e.months} of the ${e.activeMonths} months you listened.`],
+      line: [
+        name(e.title),
+        all
+          ? tr(` played in all ${e.activeMonths} months you listened.`, ` tocou em todos os ${e.activeMonths} meses em que você ouviu música.`)
+          : tr(` played in ${e.months} of the ${e.activeMonths} months you listened.`, ` tocou em ${e.months} dos ${e.activeMonths} meses em que você ouviu música.`),
+      ],
       // Several songs can tie for the most months, so this never claims it beat them all
-      proof: `By ${clipName(e.artist)}. No other song came back more often`,
+      proof: tr(`By ${clipName(e.artist)}. No other song came back more often`, `De ${clipName(e.artist)}. Nenhuma outra música voltou tanto`),
       score: clamp((e.months / e.activeMonths - 0.4) / 0.6),
     })
   }
@@ -75,12 +84,19 @@ export function smallPrint(fun: FunStats, rec: Records, wear: WearOut | null, is
   // How many plays it takes before a song gets skipped as often as anything else
   if (wear && wear.wornOut !== null) {
     const n = wear.wornOut
-    const low = wear.best === 1 ? 'Skipped least the first time you hear it' : `Skipped least on its ${ordinal(wear.best)} play`
+    const low =
+      wear.best === 1
+        ? tr('Skipped least the first time you hear it', 'Você pula menos na primeira vez que ouve')
+        : tr(`Skipped least on its ${ordinal(wear.best)} play`, `Você pula menos na ${wear.best}ª vez que ouve`)
     out.push({
       key: 'wear',
-      line: [n >= WEAR_MAX ? `You tire of a song after about ${WEAR_MAX} plays.` : `You tire of a song by about play ${n}.`],
+      line: [
+        n >= WEAR_MAX
+          ? tr(`You tire of a song after about ${WEAR_MAX} plays.`, `Você enjoa de uma música depois de umas ${WEAR_MAX} reproduções.`)
+          : tr(`You tire of a song by about play ${n}.`, `Você enjoa de uma música lá pela ${n}ª vez que ouve.`),
+      ],
       // "Tire of" means it's skipped as often as your songs are on average
-      proof: n >= WEAR_MAX ? `${low}, then more and more` : `${low}, then more and more until play ${n}`,
+      proof: n >= WEAR_MAX ? tr(`${low}, then more and more`, `${low}, depois cada vez mais`) : tr(`${low}, then more and more until play ${n}`, `${low}, depois cada vez mais até a ${n}ª`),
       score: 0.7,
     })
   }
@@ -90,8 +106,8 @@ export function smallPrint(fun: FunStats, rec: Records, wear: WearOut | null, is
     const f = rec.forgotten
     out.push({
       key: 'dropped',
-      line: [`${formatDuration(f.ms)} of `, name(f.artist), ', then nothing.'],
-      proof: `Last played ${formatDate(f.lastPlayed)}`,
+      line: [`${formatDuration(f.ms)} ${tr('of', 'de')} `, name(f.artist), tr(', then nothing.', ', depois nada.')],
+      proof: tr(`Last played ${formatDate(f.lastPlayed)}`, `Última vez em ${formatDate(f.lastPlayed)}`),
       score: 0.6,
     })
   }
@@ -101,8 +117,8 @@ export function smallPrint(fun: FunStats, rec: Records, wear: WearOut | null, is
     const s = fun.longestStreak
     out.push({
       key: 'streak',
-      line: [`You pressed play ${formatNumber(s.days)} days in a row.`],
-      proof: `${formatDate(s.start)} to ${formatDate(s.end)}`,
+      line: [tr(`You pressed play ${formatNumber(s.days)} days in a row.`, `Você apertou o play ${formatNumber(s.days)} dias seguidos.`)],
+      proof: tr(`${formatDate(s.start)} to ${formatDate(s.end)}`, `De ${formatDate(s.start)} a ${formatDate(s.end)}`),
       score: clamp((s.days - 7) / 120),
     })
   }
@@ -112,8 +128,8 @@ export function smallPrint(fun: FunStats, rec: Records, wear: WearOut | null, is
     const m = rec.marathon
     out.push({
       key: 'session',
-      line: [`${formatDuration(m.ms)} in one sitting, your longest.`],
-      proof: `From ${formatTime(m.start)}, ${formatDate(m.start)}`,
+      line: [tr(`${formatDuration(m.ms)} in one sitting, your longest.`, `${formatDuration(m.ms)} de uma vez só, seu recorde.`)],
+      proof: tr(`From ${formatTime(m.start)}, ${formatDate(m.start)}`, `A partir das ${formatTime(m.start)}, ${formatDate(m.start)}`),
       score: clamp((m.ms / 3_600_000 - 3) / 9) * 0.8,
     })
   }
@@ -123,7 +139,7 @@ export function smallPrint(fun: FunStats, rec: Records, wear: WearOut | null, is
     const f = rec.firstPlay
     out.push({
       key: 'first',
-      line: [isAllTime ? 'It all started with ' : 'The year started with ', name(f.title), '.'],
+      line: [isAllTime ? tr('It all started with ', 'Tudo começou com ') : tr('The year started with ', 'O ano começou com '), name(f.title), '.'],
       proof: `${clipName(f.artist)}, ${formatDate(f.date)}`,
       score: 0.1,
     })
@@ -138,8 +154,9 @@ export function factText(fact: Fact): string {
   return fact.line.map((p) => (typeof p === 'string' ? p : p.name)).join('')
 }
 
-/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st */
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st; in Portuguese 1ª, 2ª, … (a play is "uma reprodução") */
 export function ordinal(n: number): string {
+  if (isPt()) return `${n}ª`
   const teen = n % 100 >= 11 && n % 100 <= 13
   const suffix = teen ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'
   return `${n}${suffix}`

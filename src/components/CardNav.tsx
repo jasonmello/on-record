@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { tr } from '../lib/i18n'
 import { TrackMenu, type Track } from './TrackMenu'
 
 /*
@@ -40,8 +41,8 @@ export function CardNav({ tracks, sides, deck, step, onStep, onJump, onPoster, o
   }, [])
 
   return (
-    <nav className="cardnav" aria-label="Tracks" ref={ref}>
-      <button type="button" className="cardnav__step" onClick={() => onStep(step - 1)} disabled={!prev} aria-label={prev ? `Back to ${prev.title}` : 'Back'}>
+    <nav className="cardnav" aria-label={tr('Tracks', 'Faixas')} ref={ref}>
+      <button type="button" className="cardnav__step" onClick={() => onStep(step - 1)} disabled={!prev} aria-label={prev ? tr(`Back to ${prev.title}`, `Voltar para ${prev.title}`) : tr('Back', 'Voltar')}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" />
         </svg>
@@ -57,11 +58,14 @@ export function CardNav({ tracks, sides, deck, step, onStep, onJump, onPoster, o
         up
         label={
           <>
-            Tracks <span className="cardnav__count">{step + 1} of {deck.length}</span>
+            {tr('Tracks', 'Faixas')}{' '}
+            <span className="cardnav__count">
+              {step + 1} {tr('of', 'de')} {deck.length}
+            </span>
           </>
         }
       />
-      <button type="button" className="cardnav__step" onClick={() => onStep(step + 1)} disabled={!next} aria-label={next ? `On to ${next.title}` : 'Last track'}>
+      <button type="button" className="cardnav__step" onClick={() => onStep(step + 1)} disabled={!next} aria-label={next ? tr(`On to ${next.title}`, `Seguir para ${next.title}`) : tr('Last track', 'Última faixa')}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <path d="M9 5l7 7-7 7" />
         </svg>

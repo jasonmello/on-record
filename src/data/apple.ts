@@ -1,4 +1,5 @@
 import { formatNumber, formatPercent } from '../lib/format'
+import { plural, tr } from '../lib/i18n'
 import type { Play } from '../types'
 import type { AppleFile } from './appleFiles'
 import { csvReader, headerKey, readCsv } from './csv'
@@ -173,7 +174,10 @@ export function loadApple(files: AppleFile[], warnings: string[], { spotify = []
   if (!parts.hasPlayActivity) {
     if (!skippedFiles) {
       warnings.push(
-        'Apple Music Play Activity.csv wasn’t found, and it’s the file that holds your plays. Drop the whole Apple Media Services zip (every part, if it came in several).',
+        tr(
+          'Apple Music Play Activity.csv wasn’t found, and it’s the file that holds your plays. Drop the whole Apple Media Services zip (every part, if it came in several).',
+          'O Apple Music Play Activity.csv não foi encontrado, e é ele que guarda suas reproduções. Solte o zip inteiro do Apple Media Services (todas as partes, se veio em várias).',
+        ),
       )
     }
     return { plays: [], filesRead: parts.filesRead, skippedRows: 0, duplicateRows: 0, unmatchedArtists: 0 }
@@ -184,14 +188,27 @@ export function loadApple(files: AppleFile[], warnings: string[], { spotify = []
   const count = built.plays.length
   if (parts.videoRows > 0) {
     const n = parts.videoRows
-    warnings.push(`${formatNumber(n)} Apple Music video play${n === 1 ? '' : 's'} left out (video history isn’t supported yet)`)
+    warnings.push(
+      tr(
+        `${formatNumber(n)} Apple Music video play${n === 1 ? '' : 's'} left out (video history isn’t supported yet)`,
+        `${plural(n, 'video play', 'video plays', 'reprodução de vídeo', 'reproduções de vídeo')} do Apple Music ${n === 1 ? 'ficou' : 'ficaram'} de fora (histórico de vídeos ainda não é suportado)`,
+      ),
+    )
   }
   if (parts.noEndReasons && count > 0) {
-    warnings.push('Apple Music Play Activity.csv doesn’t say which songs were skipped, so skips show as 0%.')
+    warnings.push(
+      tr(
+        'Apple Music Play Activity.csv doesn’t say which songs were skipped, so skips show as 0%.',
+        'O Apple Music Play Activity.csv não diz quais músicas foram puladas, então as puladas aparecem como 0%.',
+      ),
+    )
   }
   if (count > 0 && built.unmatchedArtists / count > 1 - COVERAGE_WARNING) {
     warnings.push(
-      `${formatPercent(built.unmatchedArtists / count)} of Apple Music plays had no artist anywhere in the export. Artists come from the export’s other Apple Music files, so drop the whole zip rather than the play activity alone.`,
+      tr(
+        `${formatPercent(built.unmatchedArtists / count)} of Apple Music plays had no artist anywhere in the export. Artists come from the export’s other Apple Music files, so drop the whole zip rather than the play activity alone.`,
+        `${formatPercent(built.unmatchedArtists / count)} das reproduções do Apple Music não tinham artista em nenhum lugar do arquivo. Os artistas vêm dos outros arquivos do Apple Music, então solte o zip inteiro, não só o Play Activity.`,
+      ),
     )
   }
   return { ...built, filesRead: parts.filesRead, skippedRows: parts.skippedRows }
@@ -219,7 +236,7 @@ function readAppleFiles(files: AppleFile[], warnings: string[]): AppleParts {
           ? readLibrary(f.text, parts)
           : readDescriptions(f.text, f.kind === 'trackHistory' ? 'Track Name' : 'Track Description', parts)
     if (ok) parts.filesRead.push(f.name)
-    else warnings.push(`${f.name}: doesn’t look like the Apple Music file it’s named after`)
+    else warnings.push(tr(`${f.name}: doesn’t look like the Apple Music file it’s named after`, `${f.name}: não parece o arquivo do Apple Music que o nome indica`))
   }
   return parts
 }

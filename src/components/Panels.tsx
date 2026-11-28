@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatNumber } from '../lib/format'
+import { isPt, plural, tr } from '../lib/i18n'
 import { isLaunchKey } from '../lib/keys'
 import type { YearRange } from '../data/stats'
 
@@ -98,7 +99,7 @@ function ModalHead({ title, onClose }: { title: string; onClose: () => void }) {
       <h2 tabIndex={-1} data-autofocus>
         {title}
       </h2>
-      <button type="button" className="modal__close" aria-label="Close" onClick={onClose}>
+      <button type="button" className="modal__close" aria-label={tr('Close', 'Fechar')} onClick={onClose}>
         ×
       </button>
     </header>
@@ -119,20 +120,25 @@ interface MissingHistoryProps {
  */
 export function MissingHistoryPanel({ open, onClose, onReset, failures }: MissingHistoryProps) {
   return (
-    <Modal open={open} onClose={onClose} label="Part of your history is missing" className="modal--panel">
-      <ModalHead title="Part of your history is missing" onClose={onClose} />
+    <Modal open={open} onClose={onClose} label={tr('Part of your history is missing', 'Falta parte do seu histórico')} className="modal--panel">
+      <ModalHead title={tr('Part of your history is missing', 'Falta parte do seu histórico')} onClose={onClose} />
       <ul className="missing__files">
         {[...new Set(failures)].map((failure) => (
           <li key={failure}>{failure}</li>
         ))}
       </ul>
-      <p className="settings__note">The charts only show the files that did load. To include the rest, start over and add all your files together.</p>
+      <p className="settings__note">
+        {tr(
+          'The charts only show the files that did load. To include the rest, start over and add all your files together.',
+          'Os gráficos só mostram os arquivos que carregaram. Para incluir o resto, comece de novo e adicione todos os seus arquivos juntos.',
+        )}
+      </p>
       <div className="missing__actions">
         <button type="button" className="button button--small" onClick={onClose}>
-          Show what loaded
+          {tr('Show what loaded', 'Ver o que carregou')}
         </button>
         <button type="button" className="button button--ghost button--small" onClick={onReset}>
-          Start over
+          {tr('Start over', 'Começar de novo')}
         </button>
       </div>
     </Modal>
@@ -153,36 +159,66 @@ interface LeftOutProps {
  */
 export function LeftOutScrobblesPanel({ open, onClose, onShowAll, leftOut: { total, shown, repeats, undated } }: LeftOutProps) {
   return (
-    <Modal open={open} onClose={onClose} label="Some scrobbles were left out" className="modal--panel">
-      <ModalHead title="Some scrobbles were left out" onClose={onClose} />
+    <Modal open={open} onClose={onClose} label={tr('Some scrobbles were left out', 'Alguns scrobbles ficaram de fora')} className="modal--panel">
+      <ModalHead title={tr('Some scrobbles were left out', 'Alguns scrobbles ficaram de fora')} onClose={onClose} />
       <p className="settings__note left-out__lead">
-        Your file has {formatNumber(total)} scrobbles, and {formatNumber(shown)} are showing. Last.fm counts them all, which is why its total is higher.
+        {tr(
+          `Your file has ${formatNumber(total)} scrobbles, and ${formatNumber(shown)} are showing. Last.fm counts them all, which is why its total is higher.`,
+          `Seu arquivo tem ${formatNumber(total)} scrobbles, e ${formatNumber(shown)} aparecem aqui. O Last.fm conta todos, por isso o total dele é maior.`,
+        )}
       </p>
       <ul className="missing__files">
         {repeats > 0 && (
           <li>
-            {formatNumber(repeats)} {repeats === 1 ? 'repeats' : 'repeat'} a song in the same minute. Most repeats are probably a device or app sending the same scrobbles again, so
-            counting them would inflate your top songs and busiest days.
+            {isPt() ? (
+              <>
+                {formatNumber(repeats)} {repeats === 1 ? 'repete' : 'repetem'} uma música no mesmo minuto. A maioria das repetições deve ser um aparelho ou app mandando os
+                mesmos scrobbles de novo, e contá-las inflaria suas músicas mais tocadas e seus dias mais cheios.
+              </>
+            ) : (
+              <>
+                {formatNumber(repeats)} {repeats === 1 ? 'repeats' : 'repeat'} a song in the same minute. Most repeats are probably a device or app sending the same scrobbles
+                again, so counting them would inflate your top songs and busiest days.
+              </>
+            )}
           </li>
         )}
         {undated > 0 && (
           <li>
-            {formatNumber(undated)} {undated === 1 ? 'is' : 'are'} listed as 1 January 1970. The real time is lost, so {undated === 1 ? 'it can’t' : 'they can’t'} go on a timeline.
+            {isPt() ? (
+              <>
+                {formatNumber(undated)} {undated === 1 ? 'aparece' : 'aparecem'} com a data de 1º de janeiro de 1970. O horário real se perdeu, então{' '}
+                {undated === 1 ? 'ele não pode' : 'eles não podem'} entrar na linha do tempo.
+              </>
+            ) : (
+              <>
+                {formatNumber(undated)} {undated === 1 ? 'is' : 'are'} listed as 1 January 1970. The real time is lost, so {undated === 1 ? 'it can’t' : 'they can’t'} go on a
+                timeline.
+              </>
+            )}
           </li>
         )}
       </ul>
       {repeats > 0 && (
         <p className="settings__note">
-          Show all scrobbles adds the repeats back{undated > 0 ? ', but not the 1970 ones' : ''}. You can change this later in the search menu.
+          {isPt() ? (
+            <>
+              Mostrar todos os scrobbles traz as repetições de volta{undated > 0 ? ', mas não os de 1970' : ''}. Você pode mudar isso depois no menu de busca.
+            </>
+          ) : (
+            <>
+              Show all scrobbles adds the repeats back{undated > 0 ? ', but not the 1970 ones' : ''}. You can change this later in the search menu.
+            </>
+          )}
         </p>
       )}
       <div className="missing__actions">
         <button type="button" className="button button--small" onClick={onClose}>
-          {repeats > 0 ? 'Keep them out' : 'Got it'}
+          {repeats > 0 ? tr('Keep them out', 'Deixar de fora') : tr('Got it', 'Entendi')}
         </button>
         {repeats > 0 && (
           <button type="button" className="button button--ghost button--small" onClick={onShowAll}>
-            Show all scrobbles
+            {tr('Show all scrobbles', 'Mostrar todos os scrobbles')}
           </button>
         )}
       </div>
@@ -208,7 +244,7 @@ export function YearsControl({ yearCounts, range, onRange }: YearsProps) {
   const all = [...yearCounts.keys()]
   const first = Math.min(...all)
   const last = Math.max(...all)
-  if (last <= first) return <p className="settings__note">Everything here is from {first}, so there are no years to leave out.</p>
+  if (last <= first) return <p className="settings__note">{tr(`Everything here is from ${first}, so there are no years to leave out.`, `Tudo aqui é de ${first}, então não há anos para deixar de fora.`)}</p>
   const [from, to] = range ?? [first, last]
   const peak = Math.max(...yearCounts.values())
   let left = 0
@@ -219,7 +255,7 @@ export function YearsControl({ yearCounts, range, onRange }: YearsProps) {
   return (
     <div className="years-control">
       <h3>
-        Showing <span className="years__span">{from === to ? from : `${from}–${to}`}</span>
+        {tr('Showing', 'Mostrando')} <span className="years__span">{from === to ? from : `${from}–${to}`}</span>
       </h3>
       <div className="years">
         <div className="years__bars" aria-hidden="true">
@@ -237,10 +273,10 @@ export function YearsControl({ yearCounts, range, onRange }: YearsProps) {
             max={last}
             step={1}
             value={from}
-            aria-label="First year"
+            aria-label={tr('First year', 'Primeiro ano')}
             onChange={(e) => change([Math.min(Number(e.target.value), to), to])}
           />
-          <input type="range" min={first} max={last} step={1} value={to} aria-label="Last year" onChange={(e) => change([from, Math.max(Number(e.target.value), from)])} />
+          <input type="range" min={first} max={last} step={1} value={to} aria-label={tr('Last year', 'Último ano')} onChange={(e) => change([from, Math.max(Number(e.target.value), from)])} />
         </div>
         <div className="years__ends" aria-hidden="true">
           <span>{first}</span>
@@ -249,10 +285,13 @@ export function YearsControl({ yearCounts, range, onRange }: YearsProps) {
       </div>
       <p className="settings__note" role="status">
         {refused
-          ? 'Can’t leave out those years: that would leave nothing on the record.'
+          ? tr('Can’t leave out those years: that would leave nothing on the record.', 'Não dá para deixar esses anos de fora: o disco ficaria vazio.')
           : left === 0
-            ? 'Slide the ends in to leave out years, like ones from a service you stopped using.'
-            : `Leaves out ${formatNumber(left)} play${left === 1 ? '' : 's'} from other years. The charts update when you close this.`}
+            ? tr('Slide the ends in to leave out years, like ones from a service you stopped using.', 'Arraste as pontas para deixar anos de fora, como os de um serviço que você parou de usar.')
+            : tr(
+                `Leaves out ${formatNumber(left)} play${left === 1 ? '' : 's'} from other years. The charts update when you close this.`,
+                `Deixa de fora ${plural(left, '', '', 'reprodução', 'reproduções')} de outros anos. Os gráficos se atualizam quando você fechar isto.`,
+              )}
       </p>
     </div>
   )

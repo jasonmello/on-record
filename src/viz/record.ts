@@ -1,5 +1,6 @@
 import { dayNumber, fromDayNumber, startDate } from '../data/stats'
 import { formatHour, formatMonthShort } from '../lib/format'
+import { tr } from '../lib/i18n'
 import { TOP_ARTISTS } from '../lib/palette'
 import type { Play } from '../types'
 
@@ -411,7 +412,7 @@ export function drawLabel(ctx: CanvasRenderingContext2D, x: number, y: number, l
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   ctx.font = `700 ${lr * 0.1}px ${DISPLAY}`
-  arcText(ctx, 'Side A', x, y, lr * 0.83, Math.PI / 2, true)
+  arcText(ctx, tr('Side A', 'Lado A'), x, y, lr * 0.83, Math.PI / 2, true)
 
   ctx.textBaseline = 'middle'
   // The title sits on the middle, nudged up to share it with a subtitle

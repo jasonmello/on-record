@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { tr } from '../lib/i18n'
 import { Offstage, OnStage } from '../lib/stage'
 
 /** Small shared building blocks used across the dashboard. */
@@ -109,7 +110,7 @@ export function Chapter({ id, num, title, lede, hint, actions, table, children }
             {actions}
             {table && (
               <button type="button" className="chip-button" aria-pressed={showTable} onClick={() => setShowTable(!showTable)}>
-                {showTable ? 'Show visual' : 'Show table'}
+                {showTable ? tr('Show visual', 'Ver gráfico') : tr('Show table', 'Ver tabela')}
               </button>
             )}
           </div>
@@ -177,7 +178,7 @@ export function ReadingGuide({ takeaway, items }: { takeaway?: ReactNode; items:
   return (
     <div className="reading-guide">
       {takeaway && <p className="reading-guide__takeaway">{takeaway}</p>}
-      <ul className="reading-guide__key" aria-label="How to read it">
+      <ul className="reading-guide__key" aria-label={tr('How to read it', 'Como ler')}>
         {items.map((item, i) => (
           <li key={i}>
             <svg className="reading-guide__glyph" viewBox="0 0 28 16" width={28} height={16} aria-hidden="true">

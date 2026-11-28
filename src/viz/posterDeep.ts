@@ -1,5 +1,6 @@
 import { WEAR_MAX, fromDayNumber } from '../data/stats'
 import { formatDate, formatNumber } from '../lib/format'
+import { isPt, tr } from '../lib/i18n'
 import { SCROBBLE_RED, SPOTIFY_GREEN } from '../lib/palette'
 import { isDarkPaper, type PosterData, type PosterPaper } from './poster'
 import { DISPLAY, MINUTES, SLOT_OTHER, TAU, drawRecord, mix, quietestMinute, recordGeometry, type RecordModel } from './record'
@@ -10,7 +11,9 @@ import { clip, clock, curveThrough, driftScale, fit, monthly, pill, wrap } from 
  * The record is the centerpiece, fully annotated, with small charts that unpack it underneath.
  */
 
+/** "21st"; "21ª" in Portuguese, where it counts times heard ("vezes") */
 function ordinal(k: number): string {
+  if (isPt()) return `${k}ª`
   const teen = k % 100 >= 11 && k % 100 <= 13
   return `${k}${teen ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] ?? 'th'}`
 }
@@ -86,7 +89,9 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   // ---------- Header: the title states what you're looking at ----------
   const y0 = data.period
   const years = Math.round(model.days / 365.25)
-  const title = multiYear ? `${years} years of my music, one groove per day` : `My ${y0} in music, one groove per day`
+  const title = multiYear
+    ? tr(`${years} years of my music, one groove per day`, `${years} anos da minha música, um sulco por dia`)
+    : tr(`My ${y0} in music, one groove per day`, `Meu ${y0} em música, um sulco por dia`)
   ctx.fillStyle = ink
   ctx.font = font(800, 4.2 * u)
   tight(4.2 * u)
@@ -95,10 +100,10 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
 
   // The headline numbers, big, in a row under the title
   const figures = [
-    { value: data.stats.hours, label: 'hours listened' },
-    { value: data.stats.streams, label: `${playWord}s` },
-    { value: data.stats.songs, label: 'different songs' },
-    { value: data.stats.artists, label: 'artists' },
+    { value: data.stats.hours, label: tr('hours listened', 'horas ouvidas') },
+    { value: data.stats.streams, label: tr(`${playWord}s`, playWord === 'scrobble' ? 'scrobbles' : 'reproduções') },
+    { value: data.stats.songs, label: tr('different songs', 'músicas diferentes') },
+    { value: data.stats.artists, label: tr('artists', 'artistas') },
   ]
   const figW = (W - 2 * pad) / figures.length
   const figTop = y + 2.6 * u
@@ -119,7 +124,10 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   ctx.font = font(500, 1.7 * u)
   y = wrap(
     ctx,
-    `Each ring is one day, from the center (${formatDate(firstDate)}) to the edge (${formatDate(lastDate)}). Each colored mark is a ${playWord}, placed at the time of day it happened, midnight at the top.`,
+    tr(
+      `Each ring is one day, from the center (${formatDate(firstDate)}) to the edge (${formatDate(lastDate)}). Each colored mark is a ${playWord}, placed at the time of day it happened, midnight at the top.`,
+      `Cada anel é um dia, do centro (${formatDate(firstDate)}) até a borda (${formatDate(lastDate)}). Cada marca colorida é ${playWord === 'scrobble' ? 'um scrobble' : 'uma reprodução'}, na hora do dia em que aconteceu, com a meia-noite no topo.`,
+    ),
     pad,
     y + 3 * u,
     W - 2 * pad,
@@ -207,7 +215,9 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   // 24-hour clock around the rim
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  const hourNames = ['midnight', '3 am', '6 am', '9 am', 'noon', '3 pm', '6 pm', '9 pm']
+  const hourNames = isPt()
+    ? ['meia-noite', '3h', '6h', '9h', 'meio-dia', '15h', '18h', '21h']
+    : ['midnight', '3 am', '6 am', '9 am', 'noon', '3 pm', '6 pm', '9 pm']
   ctx.strokeStyle = soft
   ctx.fillStyle = soft
   ctx.lineWidth = Math.max(1, 0.1 * u)
@@ -288,25 +298,28 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   }
   for (const m of data.moments) {
     if (m.kind === 'day') {
-      callouts.push({ label: 'Biggest day', value: m.value, detail: m.detail, anchors: arcsOn(m.ring) })
+      callouts.push({ label: tr('Biggest day', 'Maior dia'), value: m.value, detail: m.detail, anchors: arcsOn(m.ring) })
     } else if (m.kind === 'streak') {
       const r = ringR(((m.ring + (m.ringEnd ?? m.ring)) / 2) + 0.5)
-      callouts.push({ label: 'Longest streak', value: m.value, detail: m.detail, anchors: Array.from({ length: 48 }, (_, i) => polar(r, i * 30)) })
+      callouts.push({ label: tr('Longest streak', 'Maior sequência'), value: m.value, detail: m.detail, anchors: Array.from({ length: 48 }, (_, i) => polar(r, i * 30)) })
     } else if (m.kind === 'session' && m.from !== undefined && m.to !== undefined) {
-      callouts.push({ label: 'Longest session', value: m.value, detail: `${m.detail}, from ${clock(m.from)}`, anchors: [polar(ringR(m.ring + 0.5), (m.from + m.to) / 2)] })
+      callouts.push({
+        label: tr('Longest session', 'Maior sessão'),
+        value: m.value,
+        detail: tr(`${m.detail}, from ${clock(m.from)}`, `${m.detail}, a partir de ${clock(m.from)}`), anchors: [polar(ringR(m.ring + 0.5), (m.from + m.to) / 2)] })
     } else if (m.kind === 'first') {
-      callouts.push({ label: `First ${playWord}`, value: m.value, detail: m.detail, anchors: [polar(ringR(m.ring + 0.5), m.from ?? 0)] })
+      callouts.push({ label: tr(`First ${playWord}`, playWord === 'scrobble' ? 'Primeiro scrobble' : 'Primeira música'), value: m.value, detail: m.detail, anchors: [polar(ringR(m.ring + 0.5), m.from ?? 0)] })
     } else if (m.kind === 'week' && m.plays) {
-      callouts.push({ label: 'Most played in a week', value: m.value, detail: m.detail, anchors: m.plays.map((p) => polar(ringR(p.ring + 0.5), p.minute)) })
+      callouts.push({ label: tr('Most played in a week', 'Mais tocada numa semana'), value: m.value, detail: m.detail, anchors: m.plays.map((p) => polar(ringR(p.ring + 0.5), p.minute)) })
     }
   }
   const quiet = goneQuiet(model)
   if (quiet) {
     const name = data.tracklist[quiet.slot]?.name ?? ''
     callouts.push({
-      label: 'Went quiet on',
+      label: tr('Went quiet on', 'Parou de ouvir'),
       value: name,
-      detail: `Last played ${formatDate(fromDayNumber(model.firstDay + quiet.ring))}`,
+      detail: tr(`Last played ${formatDate(fromDayNumber(model.firstDay + quiet.ring))}`, `Última vez em ${formatDate(fromDayNumber(model.firstDay + quiet.ring))}`),
       anchors: arcsOn(quiet.ring, (k) => model.slot[k] === quiet.slot),
     })
   }
@@ -319,7 +332,7 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   if (pts.length > 1) {
     const [ex, ey] = pts[pts.length - 1]
     ctx.font = font(650, 1.3 * u)
-    const tag = 'usual time of day'
+    const tag = tr('usual time of day', 'horário de costume')
     const tw = ctx.measureText(tag).width + 1.6 * u
     const th = 2.4 * u
     const gapX = 1.2 * u
@@ -361,7 +374,7 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   const legend = [
     // Only the artists with their own color on the record; everyone else is grey
     ...data.tracklist.slice(0, SLOT_OTHER).map((t, i) => ({ name: t.name, hours: t.ms / 3_600_000, color: data.recordColors[i] })),
-    { name: 'Everyone else', hours: -1, color: otherColor },
+    { name: tr('Everyone else', 'Todos os outros'), hours: -1, color: otherColor },
   ]
   for (const item of legend) {
     ctx.font = font(650, 1.55 * u)
@@ -426,8 +439,8 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   // 1. Weekday × hour. Shades are by rank, not raw time: each step covers an equal share of the week's
   // hours, so a listener who's on all day still shows which hours are their heaviest
   {
-    const sub = 'By hour of the week'
-    const x = panel(0, 'When I listen', sub)
+    const sub = tr('By hour of the week', 'Por hora da semana')
+    const x = panel(0, tr('When I listen', 'Quando eu ouço'), sub)
     const grid = weekHour(model)
     const steps = 7
     const sorted = grid.flat().filter((v) => v > 0).sort((a, b) => a - b)
@@ -456,24 +469,26 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
     ctx.font = font(500, 1.35 * u)
     const room = x + pw - (x + ctx.measureText(sub).width + u)
     ctx.font = font(500, 1.2 * u)
-    const sq = Math.min(1.05 * u, (room - ctx.measureText('less more').width - 1.1 * u) / steps)
+    const sq = Math.min(1.05 * u, (room - ctx.measureText(tr('less more', 'menos mais')).width - 1.1 * u) / steps)
     ctx.textBaseline = 'alphabetic'
     ctx.textAlign = 'right'
     ctx.fillStyle = soft
     const keyY = panelTop + 2.2 * u
-    ctx.fillText('more', x + pw, keyY)
-    const keyRight = x + pw - ctx.measureText('more').width - 0.6 * u
+    const more = tr('more', 'mais')
+    ctx.fillText(more, x + pw, keyY)
+    const keyRight = x + pw - ctx.measureText(more).width - 0.6 * u
     for (let i = 0; i < steps; i++) {
       ctx.fillStyle = ramp(i / (steps - 1))
       cell(keyRight - (steps - i) * sq, keyY - sq * 0.95, sq - 0.12 * u, sq - 0.12 * u)
     }
     ctx.fillStyle = soft
-    ctx.fillText('less', keyRight - steps * sq - 0.5 * u, keyY)
+    ctx.fillText(tr('less', 'menos'), keyRight - steps * sq - 0.5 * u, keyY)
 
     const labelW = 2.2 * u
     const cw = (pw - labelW) / 24
     const ch = (chartH - 2.2 * u) / 7
-    ;['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((d, row) => {
+    // Two letters a day; in Portuguese the weekdays are numbered (segunda is 2ª), which keeps them apart
+    ;(isPt() ? ['2ª', '3ª', '4ª', '5ª', '6ª', 'Sá', 'Do'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).forEach((d, row) => {
       ctx.fillStyle = soft
       ctx.font = font(500, 1.2 * u)
       ctx.textAlign = 'left'
@@ -488,12 +503,12 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
     ctx.textAlign = 'center'
     ctx.fillStyle = soft
     ctx.font = font(500, 1.2 * u)
-    ;[['12a', 0], ['6a', 6], ['noon', 12], ['6p', 18]].forEach(([t, h]) => ctx.fillText(String(t), x + labelW + (Number(h) + 0.5) * cw, chartTop + chartH))
+    ;(isPt() ? [['0h', 0], ['6h', 6], ['12h', 12], ['18h', 18]] : [['12a', 0], ['6a', 6], ['noon', 12], ['6p', 18]]).forEach(([t, h]) => ctx.fillText(String(t), x + labelW + (Number(h) + 0.5) * cw, chartTop + chartH))
   }
 
   // 2. Hours per month, stacked by artist
   {
-    const x = panel(1, 'Who I listened to', 'Hours per month, by artist')
+    const x = panel(1, tr('Who I listened to', 'Quem eu ouvi'), tr('Hours per month, by artist', 'Horas por mês, por artista'))
     const max = Math.max(...months.map((m) => m.total), 1)
     const bh = chartH - 2.2 * u
     const bw = pw / months.length
@@ -535,7 +550,7 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   // 3. How songs wear out: the skip rate by how many times I'd already heard the song, against my average.
   // It usually dips once a song is familiar, then climbs back as I tire of it
   if (data.wearOut) {
-    const x = panel(2, 'How songs wear out', 'Skip rate by times heard')
+    const x = panel(2, tr('How songs wear out', 'Quando a música cansa'), tr('Skip rate by times heard', 'Taxa de pulos por vezes ouvida'))
     const { rates, average, best, wornOut } = data.wearOut
     const bh = chartH - 2.2 * u
     const floor = chartTop + bh
@@ -546,15 +561,21 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
       ctx.fillStyle = soft
       ctx.font = font(500, 1.2 * u)
       ctx.textAlign = 'left'
-      ctx.fillText('Not enough repeat plays yet', x, floor - 0.6 * u)
+      ctx.fillText(tr('Not enough repeat plays yet', 'Ainda há poucas repetições'), x, floor - 0.6 * u)
     } else {
       const px = (i: number) => x + (i / (n - 1)) * pw
 
       // The note goes in whichever top corner the curve leaves emptier
       const note: [string, number, number][] =
         wornOut !== null
-          ? [['Tired of a song', 700, 1.3], [`by play ${wornOut}${wornOut === WEAR_MAX ? '+' : ''}`, 500, 1.2]]
-          : [['Least skipped', 700, 1.3], [`on play ${best}`, 500, 1.2]]
+          ? [
+              [tr('Tired of a song', 'Enjoa da música'), 700, 1.3],
+              [tr(`by play ${wornOut}${wornOut === WEAR_MAX ? '+' : ''}`, `lá pela ${wornOut}ª vez${wornOut === WEAR_MAX ? ' ou mais' : ''}`), 500, 1.2],
+            ]
+          : [
+              [tr('Least skipped', 'Menos pulada'), 700, 1.3],
+              [tr(`on play ${best}`, `na ${best}ª vez`), 500, 1.2],
+            ]
       const noteW = Math.max(
         ...note.map(([text, weight, size]) => {
           ctx.font = font(weight, size * u)
@@ -585,14 +606,15 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
         const x1 = Math.min(x + pw, px(hi + 0.5))
         // Only drawn when its label fits under the curve
         ctx.font = font(500, 1.2 * u)
-        if (ctx.measureText('sweet spot').width <= x1 - x0 + 1.6 * u && py(bestRate) < floor - 2 * u) {
+        const sweet = tr('sweet spot', 'ponto ideal')
+        if (ctx.measureText(sweet).width <= x1 - x0 + 1.6 * u && py(bestRate) < floor - 2 * u) {
           // Starts under the note when they share a corner
           const bandTop = x0 < noteLeft + noteW && x1 > noteLeft ? chartTop + 3.4 * u : chartTop
           ctx.fillStyle = mix(card, accent, 0.14)
           ctx.fillRect(x0, bandTop, x1 - x0, floor - bandTop)
           ctx.fillStyle = soft
           ctx.textAlign = 'center'
-          ctx.fillText('sweet spot', Math.min(Math.max((x0 + x1) / 2, x + 3 * u), x + pw - 3 * u), floor - 0.6 * u)
+          ctx.fillText(sweet, Math.min(Math.max((x0 + x1) / 2, x + 3 * u), x + pw - 3 * u), floor - 0.6 * u)
         }
       }
 
@@ -614,7 +636,7 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
       ctx.fillStyle = soft
       ctx.font = font(500, 1.2 * u)
       ctx.textAlign = 'right'
-      ctx.fillText(`average ${Math.round(average * 100)}%`, x + pw, below ? ay + 1.5 * u : ay - 0.5 * u)
+      ctx.fillText(tr(`average ${Math.round(average * 100)}%`, `média ${Math.round(average * 100)}%`), x + pw, below ? ay + 1.5 * u : ay - 0.5 * u)
 
       ctx.strokeStyle = accent
       ctx.lineWidth = 0.32 * u
@@ -644,15 +666,15 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
       // Play numbers along the bottom
       ctx.fillStyle = soft
       ctx.font = font(500, 1.2 * u)
-      ctx.fillText('1st play', x, chartTop + chartH)
+      ctx.fillText(tr('1st play', '1ª vez'), x, chartTop + chartH)
       ctx.textAlign = 'center'
       for (const k of [10, 20]) if (k < n - 3) ctx.fillText(ordinal(k), px(k - 1), chartTop + chartH)
       ctx.textAlign = 'right'
-      ctx.fillText(n === WEAR_MAX ? `${WEAR_MAX}th+` : ordinal(n), x + pw, chartTop + chartH)
+      ctx.fillText(n === WEAR_MAX ? tr(`${WEAR_MAX}th+`, `${WEAR_MAX}ª+`) : ordinal(n), x + pw, chartTop + chartH)
     }
   } else {
     // A history that can't say what got skipped still knows what got played again
-    const x = panel(2, 'Back for more', 'Songs played again, by times heard')
+    const x = panel(2, tr('Back for more', 'Ouvir de novo'), tr('Songs played again, by times heard', 'Músicas repetidas, por vezes ouvida'))
     const rates = data.replays
     const floor = chartTop + chartH - 2.2 * u
     const n = rates.length
@@ -662,7 +684,7 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
     ctx.textAlign = 'left'
 
     if (n < 3) {
-      ctx.fillText('Not enough repeat plays yet', x, floor - 0.6 * u)
+      ctx.fillText(tr('Not enough repeat plays yet', 'Ainda há poucas repetições'), x, floor - 0.6 * u)
     } else {
       const px = (i: number) => x + (i / (n - 1)) * pw
       const py = (r: number) => floor - r * (floor - chartTop)
@@ -685,15 +707,15 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
       const noteX = under ? x + 0.4 * u : x + pw
       ctx.fillStyle = ink
       ctx.font = font(700, 1.3 * u)
-      ctx.fillText(`${Math.round(rates[1] * 100)}% came back`, noteX, noteY)
+      ctx.fillText(tr(`${Math.round(rates[1] * 100)}% came back`, `${Math.round(rates[1] * 100)}% voltaram`), noteX, noteY)
       ctx.font = font(500, 1.2 * u)
-      ctx.fillText(`for a 2nd ${playWord}`, noteX, noteY + 1.55 * u)
+      ctx.fillText(tr(`for a 2nd ${playWord}`, 'para uma 2ª vez'), noteX, noteY + 1.55 * u)
 
       ctx.fillStyle = soft
       ctx.textAlign = 'left'
-      ctx.fillText(`1st ${playWord}`, x, chartTop + chartH)
+      ctx.fillText(tr(`1st ${playWord}`, '1ª vez'), x, chartTop + chartH)
       ctx.textAlign = 'right'
-      ctx.fillText(n === WEAR_MAX ? `${WEAR_MAX}th+` : ordinal(n), x + pw, chartTop + chartH)
+      ctx.fillText(n === WEAR_MAX ? tr(`${WEAR_MAX}th+`, `${WEAR_MAX}ª+`) : ordinal(n), x + pw, chartTop + chartH)
     }
   }
 
@@ -707,7 +729,11 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   ctx.textAlign = 'left'
   ctx.fillStyle = ink
   ctx.font = font(700, 1.9 * u)
-  ctx.fillText(multiYear ? 'My #1 artist, year by year' : 'My #1 artist, month by month', pad, stripTop + 0.8 * u)
+  ctx.fillText(
+    multiYear ? tr('My #1 artist, year by year', 'Meu artista nº 1, ano a ano') : tr('My #1 artist, month by month', 'Meu artista nº 1, mês a mês'),
+    pad,
+    stripTop + 0.8 * u,
+  )
   const colW = (W - 2 * pad) / periods.length
   const maxTotal = Math.max(...periods.map((p) => p.total), 1)
   // The cards push the strip down, so it's drawn a little more compactly with them
@@ -737,9 +763,13 @@ export function renderDeepPoster(ctx: CanvasRenderingContext2D, W: number, H: nu
   ctx.fillStyle = soft
   ctx.font = font(500, 1.25 * u)
   ctx.textAlign = 'left'
-  ctx.fillText(`Data: my ${data.source}, ${formatDate(firstDate)} – ${formatDate(lastDate)}.`, pad, H - 1.8 * u)
+  ctx.fillText(
+    tr(`Data: my ${data.source}, ${formatDate(firstDate)} – ${formatDate(lastDate)}.`, `Dados: ${data.source}, ${formatDate(firstDate)} – ${formatDate(lastDate)}.`),
+    pad,
+    H - 1.8 * u,
+  )
   ctx.textAlign = 'right'
-  ctx.fillText('Made using mylisteningrecord.com', W - pad, H - 1.8 * u)
+  ctx.fillText(tr('Made using mylisteningrecord.com', 'Feito com mylisteningrecord.com'), W - pad, H - 1.8 * u)
   ctx.textAlign = 'left'
   ctx.restore()
 }

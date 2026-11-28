@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { topItems, type Category, type RankBy, type Ranked } from '../data/stats'
 import { formatDuration, formatPlays } from '../lib/format'
+import { isPt, plural, tr } from '../lib/i18n'
 import { useSize } from '../lib/hooks'
 import { InCards } from '../lib/stage'
 import type { Play } from '../types'
@@ -8,11 +9,12 @@ import { Cover } from './Cover'
 import { Segmented } from './ui'
 import { useCloseOnBack } from '../lib/back'
 
-const CATEGORIES: { value: Category; label: string }[] = [
-  { value: 'artist', label: 'Artists' },
-  { value: 'track', label: 'Songs' },
-  { value: 'album', label: 'Albums' },
-  { value: 'show', label: 'Podcasts' },
+// A function, so the labels follow the page's language
+const categories = (): { value: Category; label: string }[] => [
+  { value: 'artist', label: tr('Artists', 'Artistas') },
+  { value: 'track', label: tr('Songs', 'Músicas') },
+  { value: 'album', label: tr('Albums', 'Álbuns') },
+  { value: 'show', label: tr('Podcasts', 'Podcasts') },
 ]
 
 /**
@@ -58,7 +60,7 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
   const hiddenCount = hidden.size
 
   const hasPodcasts = useMemo(() => plays.some((p) => p.kind === 'episode'), [plays])
-  const options = hasPodcasts ? CATEGORIES : CATEGORIES.filter((c) => c.value !== 'show')
+  const options = hasPodcasts ? categories() : categories().filter((c) => c.value !== 'show')
   const active = !hasPodcasts && category === 'show' ? 'artist' : category
   // A hidden artist leaves the list at once; the rest of the page catches up a moment later
   const items = useMemo(() => {
@@ -76,32 +78,38 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
     canHide &&
     only === null && (
       <>
-        <button type="button" className="chart-hide" aria-label={`Show only ${name} on every chart`} title="Only this artist" onClick={() => onOnly(name)}>
-          Only
+        <button type="button" className="chart-hide" aria-label={tr(`Show only ${name} on every chart`, `Mostrar só ${name} em todos os gráficos`)} title={tr('Only this artist', 'Só este artista')} onClick={() => onOnly(name)}>
+          {tr('Only', 'Só este')}
         </button>
-        <button type="button" className="chart-hide" aria-label={`Hide ${name} everywhere`} title="Hide everywhere" onClick={() => setRefused(onHide(name) ? null : { name, hidden })}>
-          Hide
+        <button type="button" className="chart-hide" aria-label={tr(`Hide ${name} everywhere`, `Ocultar ${name} em todo lugar`)} title={tr('Hide everywhere', 'Ocultar em todo lugar')} onClick={() => setRefused(onHide(name) ? null : { name, hidden })}>
+          {tr('Hide', 'Ocultar')}
         </button>
       </>
     )
 
   const refusal = refused?.hidden === hidden && (
     <p className="charts__hidden" role="status">
-      Can’t hide {refused.name}: at least one artist has to stay.
+      {tr(`Can’t hide ${refused.name}: at least one artist has to stay.`, `Não dá para ocultar ${refused.name}: pelo menos um artista precisa ficar.`)}
     </p>
   )
   const hiddenNote = hiddenCount > 0 && (
     <p className="charts__hidden">
-      {hiddenCount} artist{hiddenCount === 1 ? '' : 's'} hidden from every chart.{' '}
+      {isPt() ? (
+        <>{plural(hiddenCount, 'artist', 'artists', 'artista oculto', 'artistas ocultos')} em todos os gráficos. </>
+      ) : (
+        <>
+          {hiddenCount} artist{hiddenCount === 1 ? '' : 's'} hidden from every chart.{' '}
+        </>
+      )}
       <button type="button" className="chip-button" onClick={onManage}>
-        Manage
+        {tr('Manage', 'Gerenciar')}
       </button>
     </p>
   )
   const cover = (item: Ranked, size: number) => <Cover name={item.sublabel ? `${item.label}|${item.sublabel}` : item.label} size={size} />
 
   if (card) {
-    const head = CATEGORIES.find((c) => c.value === active)!.label.toLowerCase()
+    const head = categories().find((c) => c.value === active)!.label.toLowerCase()
     // The rows under the podium: as many whole rows as the space below it holds
     const rowH = items.some((r) => r.sublabel) ? CARD_ROW_TALL : CARD_ROW
     const room = Math.max(0, Math.floor((rest.height - CARD_MORE) / rowH))
@@ -121,23 +129,27 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
     return (
       <div className="charts is-card" style={{ ['--row' as string]: `${rowH}px`, ['--more' as string]: `${CARD_MORE}px` }}>
         <div className="charts__bar">
-          <Segmented label="Category" className="charts__cats" value={active} onChange={setCategory} options={options} />
+          <Segmented label={tr('Category', 'Categoria')} className="charts__cats" value={active} onChange={setCategory} options={options} />
           {/* One button that flips the ranking: a second row of options won't fit beside four categories on a narrow phone */}
           <button
             type="button"
             className="charts__sort"
-            aria-label={rankBy === 'time' ? 'Ranked by time, switch to plays' : 'Ranked by plays, switch to time'}
+            aria-label={
+              rankBy === 'time'
+                ? tr('Ranked by time, switch to plays', 'Por tempo, mudar para reproduções')
+                : tr('Ranked by plays, switch to time', 'Por reproduções, mudar para tempo')
+            }
             onClick={() => setRankBy(rankBy === 'time' ? 'plays' : 'time')}
           >
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
               <path d="M5 13V3M2.5 5.5 5 3l2.5 2.5M11 3v10M8.5 10.5 11 13l2.5-2.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            {rankBy === 'time' ? 'Time' : 'Plays'}
+            {rankBy === 'time' ? tr('Time', 'Tempo') : tr('Plays', 'Reproduções')}
           </button>
         </div>
 
         {items.length === 0 ? (
-          <p className="muted">Nothing here for this period.</p>
+          <p className="muted">{tr('Nothing here for this period.', 'Nada aqui neste período.')}</p>
         ) : (
           <ol className="podium">
             {items.slice(0, 3).map((item, i) => (
@@ -157,7 +169,7 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
         <div className="charts__rest" ref={restRef}>
           {items.length > 3 + shownRows.length && (
             <button type="button" className="charts__more" onClick={() => setSheet(true)}>
-              See top {items.length}
+              {tr(`See top ${items.length}`, `Ver top ${items.length}`)}
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -169,7 +181,7 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
         </div>
 
         {sheet && (
-          <ChartSheet title={`Your top ${items.length} ${head}`} onClose={() => setSheet(false)}>
+          <ChartSheet title={tr(`Your top ${items.length} ${head}`, `Seu top ${items.length} de ${head}`)} onClose={() => setSheet(false)}>
             {refusal}
             {hiddenNote}
             <ol className={canHide ? 'chart-list chart-list--hideable' : 'chart-list'}>{items.map((item, i) => row(item, i + 1, true))}</ol>
@@ -182,14 +194,14 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
   return (
     <div className="charts">
       <div className="charts__controls">
-        <Segmented label="Category" value={active} onChange={setCategory} options={options} />
+        <Segmented label={tr('Category', 'Categoria')} value={active} onChange={setCategory} options={options} />
         <Segmented
-          label="Rank by"
+          label={tr('Rank by', 'Ordenar por')}
           value={rankBy}
           onChange={setRankBy}
           options={[
-            { value: 'time', label: 'By time' },
-            { value: 'plays', label: 'By plays' },
+            { value: 'time', label: tr('By time', 'Por tempo') },
+            { value: 'plays', label: tr('By plays', 'Por reproduções') },
           ]}
         />
       </div>
@@ -199,7 +211,7 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
       {hiddenNote}
 
       {items.length === 0 ? (
-        <p className="muted">Nothing here for this period.</p>
+        <p className="muted">{tr('Nothing here for this period.', 'Nada aqui neste período.')}</p>
       ) : (
         <>
           <ol className="podium">
@@ -246,7 +258,7 @@ export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Pro
 
       {items.length >= 20 && (
         <button type="button" className="chip-button" onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Show top 20' : 'Show top 50'}
+          {expanded ? tr('Show top 20', 'Ver top 20') : tr('Show top 50', 'Ver top 50')}
         </button>
       )}
     </div>
@@ -282,7 +294,7 @@ function ChartSheet({ title, onClose, children }: { title: string; onClose: () =
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
-          Close
+          {tr('Close', 'Fechar')}
         </button>
       </div>
       <div className="charts__sheet-scroll">{children}</div>

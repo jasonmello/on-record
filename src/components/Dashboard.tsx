@@ -42,6 +42,7 @@ import {
 } from '../data/stats'
 import { formatHour, formatMonthYear, formatNumber, historyName, isEstimated, playWord, sourceName } from '../lib/format'
 import { useMediaQuery } from '../lib/hooks'
+import { isPt, plural, tr } from '../lib/i18n'
 import { isLaunchKey, LAUNCH_KEY } from '../lib/keys'
 import { COARSE } from '../lib/pointer'
 import { assignColors, OTHER, TOP_ARTISTS } from '../lib/palette'
@@ -59,6 +60,7 @@ import { Clock, ClockTable } from './Clock'
 import { Constellation, ConstellationTable } from './Constellation'
 import { FilterBar } from './FilterBar'
 import { Hero } from './Hero'
+import { LanguageSwitch } from './LanguageSwitch'
 import { Launcher, type LauncherMode } from './Launcher'
 import { LinerNotes } from './LinerNotes'
 import { LoveHate, LoveHateTable } from './LoveHate'
@@ -73,21 +75,29 @@ import { TrackMenu, type Track } from './TrackMenu'
 import { Chapter, Segmented, Side } from './ui'
 import { Vinyl } from './Vinyl'
 
-const TRACKS: Track[] = [
-  { id: 'record', num: 'A1', title: 'The Record' },
-  { id: 'eras', num: 'A2', title: 'Eras' },
-  { id: 'race', num: 'A3', title: 'The Race' },
-  { id: 'clock', num: 'B1', title: 'Around the Clock' },
-  { id: 'days', num: 'B2', title: 'Every Day' },
-  { id: 'lovehate', num: 'B3', title: 'Love / Hate' },
-  { id: 'constellation', num: 'C1', title: 'Constellation' },
-  { id: 'pulse', num: 'C2', title: 'Pulse' },
-  { id: 'charts', num: 'C3', title: 'The Charts' },
-  { id: 'notes', num: 'D1', title: 'Liner Notes' },
-  { id: 'poster', num: 'D2', title: 'The Poster' },
-]
+/** The record's tracks. A function, so the titles come out in the page's language; the ids never change. */
+function tracks(): Track[] {
+  return [
+    { id: 'record', num: 'A1', title: tr('The Record', 'O Disco') },
+    { id: 'eras', num: 'A2', title: tr('Eras', 'Eras') },
+    { id: 'race', num: 'A3', title: tr('The Race', 'A Corrida') },
+    { id: 'clock', num: 'B1', title: tr('Around the Clock', '24 Horas') },
+    { id: 'days', num: 'B2', title: tr('Every Day', 'Todo Dia') },
+    { id: 'lovehate', num: 'B3', title: tr('Love / Hate', 'Amor / Ódio') },
+    { id: 'constellation', num: 'C1', title: tr('Constellation', 'Constelação') },
+    { id: 'pulse', num: 'C2', title: tr('Pulse', 'Pulso') },
+    { id: 'charts', num: 'C3', title: tr('The Charts', 'As Paradas') },
+    { id: 'notes', num: 'D1', title: tr('Liner Notes', 'Encarte') },
+    { id: 'poster', num: 'D2', title: tr('The Poster', 'O Pôster') },
+  ]
+}
 
-const SIDES: Record<string, string> = { A: 'Time', B: 'Rhythm', C: 'Taste', D: 'Take it home' }
+/** Every track id in order, for finding the next stop the tour still has */
+const ORDER = tracks().map((t) => t.id)
+
+function sides(): Record<string, string> {
+  return { A: tr('Time', 'Tempo'), B: tr('Rhythm', 'Ritmo'), C: tr('Taste', 'Gosto'), D: tr('Take it home', 'Leve para casa') }
+}
 
 /**
  * A phone held upright gets the record as a deck of cards: one track fills the screen, nothing scrolls,
@@ -105,6 +115,10 @@ interface Props {
 }
 
 export function Dashboard({ result, isSample, onReset }: Props) {
+  // The page is remounted when the language changes, so working these out once is enough
+  const TRACKS = useMemo(tracks, [])
+  const SIDES = useMemo(sides, [])
+  const name = (id: string) => TRACKS.find((t) => t.id === id)?.title ?? id
   // Music only and hidden artists come off before anything else, so every chart, color and poster leaves them out.
   // Neither is stored: they reset with the page, like everything else here.
   const [musicOnly, setMusicOnly] = useState(true)
@@ -195,7 +209,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   // The phone's deck can't be toured: it already is one card at a time
   const touring = !cards && tourAt !== null
   // The card on screen, by id for the same reason as the tour's stop
-  const [cardAt, setCardAt] = useState(TRACKS[0].id)
+  const [cardAt, setCardAt] = useState(ORDER[0])
   // Which way the last card was dealt, so the new one comes in from that side
   const [dealt, setDealt] = useState<'next' | 'prev'>('next')
   // Turning the phone upright again deals the card for the section you'd scrolled to on the page
@@ -281,14 +295,14 @@ export function Dashboard({ result, isSample, onReset }: Props) {
    * miss an input the way a key per chart, listing what its state points into, can.
    */
   const viewKey = `${year ?? 'all'}|${month ?? 'year'}|${applied.version}`
-  const recordTitle = periodLabel ?? 'All time'
-  const hoursLabel = `${estimated ? 'About ' : ''}${formatNumber(summary.totalMs / 3_600_000)} hours`
-  const recordSubtitle = `${hoursLabel}, ${formatNumber(summary.artists)} artists`
+  const recordTitle = periodLabel ?? tr('All time', 'Todo o período')
+  const hoursLabel = `${estimated ? tr('About ', 'Cerca de ') : ''}${formatNumber(summary.totalMs / 3_600_000)} ${tr('hours', 'horas')}`
+  const recordSubtitle = `${hoursLabel}, ${formatNumber(summary.artists)} ${tr('artists', 'artistas')}`
 
   const posterData = useMemo<PosterData>(
     () => ({
       period: periodLabel ?? span,
-      subtitle: periodLabel === null ? `every day, ${span}` : `every day of ${periodLabel}`,
+      subtitle: periodLabel === null ? tr(`every day, ${span}`, `todo dia, ${span}`) : tr(`every day of ${periodLabel}`, `todo dia de ${periodLabel}`),
       record,
       recordColors: slotColors,
       recordTitle,
@@ -313,9 +327,9 @@ export function Dashboard({ result, isSample, onReset }: Props) {
    */
   const tourTracks = hasMusic ? pageTracks : TRACKS.filter((t) => t.id === 'charts' || t.id === 'notes' || t.id === 'poster')
   const tourStops = tourTracks.map((t) => t.id)
-  const tourStep = !touring || tourAt === null ? null : resolveStop(tourStops, tourAt, TRACKS.map((t) => t.id))
+  const tourStep = !touring || tourAt === null ? null : resolveStop(tourStops, tourAt, ORDER)
   const setTourStep = (step: number | null) => setTourAt(step === null ? null : (tourStops[step] ?? null))
-  const cardStep = resolveStop(tourStops, cardAt, TRACKS.map((t) => t.id))
+  const cardStep = resolveStop(tourStops, cardAt, ORDER)
   const setCardStep = (step: number) => {
     const id = tourStops[Math.max(0, Math.min(tourStops.length - 1, step))]
     setDealt(step < cardStep ? 'prev' : 'next')
@@ -505,7 +519,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   /** From the launcher: on the tour, its stop for that chapter; otherwise a scroll */
   function jumpTo(id: string) {
     setLauncher(null)
-    if (cards) return setCardStep(resolveStop(tourStops, id, TRACKS.map((t) => t.id)))
+    if (cards) return setCardStep(resolveStop(tourStops, id, ORDER))
     if (touring) {
       const stop = tourStops.indexOf(id)
       if (stop >= 0) return setTourStep(stop)
@@ -569,7 +583,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
   // Light up the current track in the side nav. Love / Hate comes and goes with skipsKnown when only some years are Last.fm's
   useEffect(() => {
     if (cards) return
-    const sections = TRACKS.map((t) => document.getElementById(t.id)).filter((el): el is HTMLElement => el !== null)
+    const sections = ORDER.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null)
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) if (entry.isIntersecting) setCurrent(entry.target.id)
@@ -588,7 +602,11 @@ export function Dashboard({ result, isSample, onReset }: Props) {
           <a
             className="brand"
             href="#top"
-            aria-label={cards ? 'My Listening Record, back to the first track' : 'My Listening Record, back to the top'}
+            aria-label={
+              cards
+                ? tr('My Listening Record, back to the first track', 'My Listening Record, voltar à primeira faixa')
+                : tr('My Listening Record, back to the top', 'My Listening Record, voltar ao topo')
+            }
             onClick={(e) => {
               if (!cards) return
               e.preventDefault()
@@ -602,18 +620,18 @@ export function Dashboard({ result, isSample, onReset }: Props) {
           {!cards && <TrackMenu tracks={pageTracks} sides={SIDES} current={current} onPoster={() => makePoster(posterDesign)} onReset={onReset} />}
           <Segmented
             className="topbar__years"
-            label="Time period"
+            label={tr('Time period', 'Período')}
             value={year}
             onChange={chooseYear}
-            options={[{ value: null, label: 'All time' }, ...years.map((y) => ({ value: y, label: String(y) }))]}
+            options={[{ value: null, label: tr('All time', 'Todo o período') }, ...years.map((y) => ({ value: y, label: String(y) }))]}
           />
           <select
             className="topbar__select"
-            aria-label="Time period"
+            aria-label={tr('Time period', 'Período')}
             value={year === null ? 'all' : String(year)}
             onChange={(e) => chooseYear(e.target.value === 'all' ? null : Number(e.target.value))}
           >
-            <option value="all">All time</option>
+            <option value="all">{tr('All time', 'Todo o período')}</option>
             {years.map((y) => (
               <option key={y} value={y}>
                 {y}
@@ -623,7 +641,14 @@ export function Dashboard({ result, isSample, onReset }: Props) {
           <button
             type="button"
             className="topbar__launch"
-            aria-label={hidden.size > 0 ? `Open the launcher (${hidden.size} artist${hidden.size === 1 ? '' : 's'} hidden)` : 'Open the launcher'}
+            aria-label={
+              hidden.size > 0
+                ? tr(
+                    `Open the launcher (${hidden.size} artist${hidden.size === 1 ? '' : 's'} hidden)`,
+                    `Abrir o menu (${plural(hidden.size, '', '', 'artista oculto', 'artistas ocultos')})`,
+                  )
+                : tr('Open the launcher', 'Abrir o menu')
+            }
             onClick={() => setLauncher('root')}
           >
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
@@ -634,11 +659,12 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             {hidden.size > 0 && <span className="topbar__launch-dot" aria-hidden="true" />}
           </button>
           <div className="topbar__actions">
+            <LanguageSwitch />
             <button type="button" className="button button--small" onClick={() => makePoster(posterDesign)}>
-              Poster
+              {tr('Poster', 'Pôster')}
             </button>
             <button type="button" className="button button--ghost button--small" onClick={onReset}>
-              New data
+              {tr('New data', 'Novos dados')}
             </button>
           </div>
         </header>
@@ -657,7 +683,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
         />
       </div>
 
-      <nav className="tracklist" aria-label="Sections">
+      <nav className="tracklist" aria-label={tr('Sections', 'Seções')}>
         <ol>
           {pageTracks.map((t) => (
             <li key={t.id}>
@@ -688,11 +714,27 @@ export function Dashboard({ result, isSample, onReset }: Props) {
               />
             )}
 
-            {!hasMusic && <p className="empty">There’s no music in this period, only podcasts. Most of the visuals below need songs.</p>}
+            {!hasMusic && (
+              <p className="empty">
+                {tr(
+                  'There’s no music in this period, only podcasts. Most of the visuals below need songs.',
+                  'Não há música neste período, só podcasts. A maioria dos gráficos abaixo precisa de músicas.',
+                )}
+              </p>
+            )}
 
-            <Side label="Side A" title={SIDES.A} />
+            <Side label={tr('Side A', 'Lado A')} title={SIDES.A} />
 
-            <Chapter id="record" num="A1" title="The Record" hint={`${hoursLabel}, a ring for every day. Drag the needle, pinch to zoom.`} lede="Every day you listened, pressed into vinyl. Each groove represents a day, one arc per song, placed by the time it played.">
+            <Chapter
+              id="record"
+              num="A1"
+              title={name('record')}
+              hint={tr(`${hoursLabel}, a ring for every day. Drag the needle, pinch to zoom.`, `${hoursLabel}, um anel para cada dia. Arraste a agulha, pince para dar zoom.`)}
+              lede={tr(
+                'Every day you listened, pressed into vinyl. Each groove represents a day, one arc per song, placed by the time it played.',
+                'Cada dia em que você ouviu música, prensado em vinil. Cada sulco é um dia, com um arco por música, no horário em que ela tocou.',
+              )}
+            >
               <Vinyl
                 key={viewKey}
                 plays={plays}
@@ -710,9 +752,9 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             <Chapter
               id="eras"
               num="A2"
-              title="Eras"
-              hint="Who ruled your listening, and when."
-              lede="Who ruled your listening, and when."
+              title={name('eras')}
+              hint={tr('Who ruled your listening, and when.', 'Quem dominou o que você ouviu, e quando.')}
+              lede={tr('Who ruled your listening, and when.', 'Quem dominou o que você ouviu, e quando.')}
               table={() => <RiverTable bins={bins} totals={totals} artists={legend} />}
             >
               {hasMusic ? <River key={viewKey} bins={bins} totals={totals} eras={eras} artists={legend} colors={colors} /> : <NotEnough />}
@@ -721,27 +763,42 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             <Chapter
               id="race"
               num="A3"
-              title="The Race"
-              hint={`Hours per artist, raced ${bins.size} by ${bins.size}.`}
-              lede={`Total hours per artist, replayed ${bins.size} by ${bins.size}. Watch who pulls ahead.`}
+              title={name('race')}
+              hint={tr(`Hours per artist, raced ${bins.size} by ${bins.size}.`, `Horas por artista, numa corrida ${bins.size === 'month' ? 'mês a mês' : 'semana a semana'}.`)}
+              lede={tr(
+                `Total hours per artist, replayed ${bins.size} by ${bins.size}. Watch who pulls ahead.`,
+                `Total de horas por artista, repassado ${bins.size === 'month' ? 'mês a mês' : 'semana a semana'}. Veja quem dispara na frente.`,
+              )}
             >
               {race.names.length > 1 ? <Race key={viewKey} bins={bins} race={race} colors={colors} /> : <NotEnough />}
             </Chapter>
 
-            <Side label="Side B" title={SIDES.B} />
+            <Side label={tr('Side B', 'Lado B')} title={SIDES.B} />
 
             <Chapter
               id="clock"
               num="B1"
-              title="Around the Clock"
-              hint="Drag across the clock or the dots to read any hour."
-              lede="When the music happens, and who you reach for at each hour. Midnight is at the top."
+              title={name('clock')}
+              hint={tr('Drag across the clock or the dots to read any hour.', 'Arraste pelo relógio ou pelos pontos para ver qualquer hora.')}
+              lede={tr(
+                'When the music happens, and who you reach for at each hour. Midnight is at the top.',
+                'Quando a música acontece, e quem você procura em cada hora. A meia-noite fica no alto.',
+              )}
               table={() => <ClockTable hours={hours} />}
             >
               <Clock hours={hours} parts={parts} grid={grid} plays={plays} />
             </Chapter>
 
-            <Chapter id="days" num="B2" title="Every Day" hint="Tap a day to see everything you played." lede="A square for every day. The brighter it glows, the longer you listened. Tap a day to see what you played.">
+            <Chapter
+              id="days"
+              num="B2"
+              title={name('days')}
+              hint={tr('Tap a day to see everything you played.', 'Toque em um dia para ver tudo o que você ouviu.')}
+              lede={tr(
+                'A square for every day. The brighter it glows, the longer you listened. Tap a day to see what you played.',
+                'Um quadrado para cada dia. Quanto mais ele brilha, mais tempo você ouviu. Toque em um dia para ver o que tocou.',
+              )}
+            >
               <Calendar days={days} years={year === null ? years : [year]} plays={plays} firstHeard={firstHeard} colors={colors} />
             </Chapter>
 
@@ -749,23 +806,29 @@ export function Dashboard({ result, isSample, onReset }: Props) {
               <Chapter
                 id="lovehate"
                 num="B3"
-                title="Love / Hate"
-                hint="The song you let play, and the one you skip."
-                lede={`The song you let play the most against the one you skip the most. Then your ${formatNumber(songs.length)} most-played songs: how often you start them (across) and how often you bail (up).`}
+                title={name('lovehate')}
+                hint={tr('The song you let play, and the one you skip.', 'A música que você deixa tocar, e a que você pula.')}
+                lede={tr(
+                  `The song you let play the most against the one you skip the most. Then your ${formatNumber(songs.length)} most-played songs: how often you start them (across) and how often you bail (up).`,
+                  `A música que você mais deixa tocar contra a que você mais pula. Depois, suas ${formatNumber(songs.length)} músicas mais tocadas: quantas vezes você começa cada uma (na horizontal) e quantas vezes desiste (na vertical).`,
+                )}
                 table={() => <LoveHateTable songs={songs} />}
               >
                 {songs.length >= 5 ? <LoveHate key={viewKey} songs={songs} skipRate={summary.skipRate} plays={plays} /> : <NotEnough />}
               </Chapter>
             )}
 
-            <Side label="Side C" title={SIDES.C} />
+            <Side label={tr('Side C', 'Lado C')} title={SIDES.C} />
 
             <Chapter
               id="constellation"
               num="C1"
-              title="Constellation"
-              hint="Artists you play back to back, joined up. Tap a star, pinch to zoom."
-              lede="Your top artists as stars, joined when you play one straight after the other. Clusters are your scenes."
+              title={name('constellation')}
+              hint={tr('Artists you play back to back, joined up. Tap a star, pinch to zoom.', 'Artistas que você ouve em sequência, ligados. Toque em uma estrela, pince para dar zoom.')}
+              lede={tr(
+                'Your top artists as stars, joined when you play one straight after the other. Clusters are your scenes.',
+                'Seus artistas mais ouvidos como estrelas, ligadas quando você ouve um logo depois do outro. Os grupos são as suas cenas.',
+              )}
               table={() => <ConstellationTable links={graph.links} />}
             >
               {graph.nodes.length >= 3 ? <Constellation nodes={graph.nodes} links={graph.links} colors={colors} /> : <NotEnough />}
@@ -774,9 +837,9 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             <Chapter
               id="pulse"
               num="C2"
-              title="Pulse"
-              hint="Your top artists over time, one line each. Tap a line."
-              lede="Your top artists over time, one line each."
+              title={name('pulse')}
+              hint={tr('Your top artists over time, one line each. Tap a line.', 'Seus artistas mais ouvidos ao longo do tempo, uma linha para cada. Toque em uma linha.')}
+              lede={tr('Your top artists over time, one line each.', 'Seus artistas mais ouvidos ao longo do tempo, uma linha para cada.')}
             >
               {pulseLines.length >= 2 ? (
                 <Pulse
@@ -792,18 +855,30 @@ export function Dashboard({ result, isSample, onReset }: Props) {
               )}
             </Chapter>
 
-            <Chapter id="charts" num="C3" title="The Charts" hint="Your rankings." lede="The rankings. Every cover is generated from the name, since nothing is fetched from anywhere.">
+            <Chapter
+              id="charts"
+              num="C3"
+              title={name('charts')}
+              hint={tr('Your rankings.', 'Seus rankings.')}
+              lede={tr(
+                'The rankings. Every cover is generated from the name, since nothing is fetched from anywhere.',
+                'Os rankings. Cada capa é gerada a partir do nome, porque nada é buscado na internet.',
+              )}
+            >
               <TopCharts plays={plays} onHide={(artist) => hideArtists([artist])} hidden={hidden} onManage={() => setLauncher('artists')} only={only} onOnly={setOnly} />
             </Chapter>
 
-            <Side label="Side D" title={SIDES.D} />
+            <Side label={tr('Side D', 'Lado D')} title={SIDES.D} />
 
             <Chapter
               id="notes"
               num="D1"
-              title="Liner Notes"
-              hint="The small print: what you’d never have guessed."
-              lede="The back of the sleeve: who played on this record, and how well you know your own habits. The table has your listening by year or month, app by app."
+              title={name('notes')}
+              hint={tr('The small print: what you’d never have guessed.', 'As letras miúdas: o que você nunca teria adivinhado.')}
+              lede={tr(
+                'The back of the sleeve: who played on this record, and how well you know your own habits. The table has your listening by year or month, app by app.',
+                'O verso da capa: quem tocou neste disco, e quanto você conhece seus próprios hábitos. A tabela mostra suas audições por ano ou mês, app por app.',
+              )}
               table={() => <AppTable plays={plays} sources={result.sources} by={year !== null || years.length === 1 ? 'month' : 'year'} />}
             >
               <LinerNotes
@@ -824,9 +899,12 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             <Chapter
               id="poster"
               num="D2"
-              title="The Poster"
-              hint="Pinch to zoom. Touch and hold to save."
-              lede="Take it home. Pick a design, a size and a background, then download it or send it straight from your phone."
+              title={name('poster')}
+              hint={tr('Pinch to zoom. Touch and hold to save.', 'Pince para dar zoom. Toque e segure para salvar.')}
+              lede={tr(
+                'Take it home. Pick a design, a size and a background, then download it or send it straight from your phone.',
+                'Leve para casa. Escolha um design, um tamanho e um fundo, depois baixe ou envie direto do celular.',
+              )}
             >
               <PosterStudio data={posterData} design={posterDesign} onDesign={setPosterDesign} />
             </Chapter>
@@ -836,104 +914,218 @@ export function Dashboard({ result, isSample, onReset }: Props) {
             {!cards && (
               <footer className="dash__footer">
                 <p>
-                  <strong>Pressed locally.</strong> Everything on this page was worked out inside this browser tab. Nothing was uploaded.
+                  {isPt() ? (
+                    <>
+                      <strong>Prensado aqui mesmo.</strong> Tudo nesta página foi calculado dentro desta aba do navegador. Nada foi enviado.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Pressed locally.</strong> Everything on this page was worked out inside this browser tab. Nothing was uploaded.
+                    </>
+                  )}
                 </p>
                 <details className="load-details">
-                  <summary>Load details</summary>
-                  <ul>
-                    {result.sources.includes('apple') && (
+                  <summary>{tr('Load details', 'Detalhes do carregamento')}</summary>
+                  {isPt() ? (
+                    <ul>
+                      {result.sources.includes('apple') && (
+                        <li>
+                          O suporte ao Apple Music está em beta. Se algo parecer errado,{' '}
+                          <a href="https://github.com/CarsonGodwin/on-record/issues" target="_blank" rel="noreferrer">
+                            avise no GitHub
+                          </a>{' '}
+                          com estes detalhes.
+                        </li>
+                      )}
                       <li>
-                        Apple Music support is in beta. If something looks wrong,{' '}
-                        <a href="https://github.com/CarsonGodwin/on-record/issues" target="_blank" rel="noreferrer">
-                          report it on GitHub
-                        </a>{' '}
-                        with these details.
+                        {plural(result.filesRead.length, '', '', 'arquivo lido', 'arquivos lidos')}: {result.filesRead.join(', ')}
                       </li>
-                    )}
-                    <li>
-                      {result.filesRead.length} file{result.filesRead.length === 1 ? '' : 's'} read: {result.filesRead.join(', ')}
-                    </li>
-                    <li>
-                      {formatNumber(result.skippedRows - result.undatedRows)} rows without track info ignored ({skippedRowsHint(result.sources)})
-                    </li>
-                    {result.repeatScrobbles.length > 0 &&
-                      (applied.filter.allScrobbles ? (
+                      <li>
+                        {plural(result.skippedRows - result.undatedRows, '', '', 'linha sem dados da faixa ignorada', 'linhas sem dados da faixa ignoradas')} (
+                        {skippedRowsHint(result.sources)})
+                      </li>
+                      {result.repeatScrobbles.length > 0 &&
+                        (applied.filter.allScrobbles ? (
+                          <li>
+                            {plural(result.repeatScrobbles.length, '', '', 'repetição', 'repetições')} da mesma música no mesmo minuto{' '}
+                            {result.repeatScrobbles.length === 1 ? 'está contada' : 'estão contadas'} (Mostrar todos os scrobbles), com 30 segundos cada. A
+                            maioria deve ser um aparelho ou app mandando os mesmos scrobbles de novo.
+                          </li>
+                        ) : (
+                          <li>
+                            {plural(result.repeatScrobbles.length, '', '', 'scrobble do Last.fm ficou', 'scrobbles do Last.fm ficaram')} de fora por repetir uma
+                            música no mesmo minuto. A maioria deve ser um aparelho ou app mandando os mesmos scrobbles de novo, e contá-los inflaria suas
+                            músicas mais tocadas e seus dias mais cheios. O Last.fm conta todos, por isso o total dele é maior. Mostrar todos os scrobbles, no
+                            menu {LAUNCH_KEY}, traz esses de volta.
+                          </li>
+                        ))}
+                      {result.undatedRows > 0 && (
                         <li>
-                          {formatNumber(result.repeatScrobbles.length)} repeats of a song in the same minute are counted (Show all scrobbles), at 30 seconds each. Most are
-                          probably a device or app sending the same scrobbles again.
+                          {plural(result.undatedRows, '', '', 'scrobble do Last.fm ficou', 'scrobbles do Last.fm ficaram')} de fora por aparecer com a data de 1º
+                          de janeiro de 1970. O horário real se perdeu, então não dá para pôr na linha do tempo, nem com Mostrar todos os scrobbles ligado.
                         </li>
-                      ) : (
+                      )}
+                      {applied.filter.musicOnly && otherPlays > 0 && (
+                        <li>{plural(otherPlays, '', '', 'reprodução de podcast e audiolivro', 'reproduções de podcast e audiolivro')} de fora (Só música)</li>
+                      )}
+                      {applied.filter.years && (
                         <li>
-                          {formatNumber(result.repeatScrobbles.length)} Last.fm scrobble{result.repeatScrobbles.length === 1 ? '' : 's'} left out for repeating a song in the same minute. Most are probably a device or
-                          app sending the same scrobbles again, so counting them would inflate your top songs and busiest days. Last.fm still counts them, which is why its total
-                          is higher. Show all scrobbles in the {LAUNCH_KEY} menu adds them back.
+                          Reproduções fora de {applied.filter.years[0]}–{applied.filter.years[1]} ficaram de fora (Anos)
                         </li>
+                      )}
+                      {applied.filter.hidden.size > 0 && (
+                        <li>
+                          {plural(hiddenPlays, '', '', 'reprodução', 'reproduções')} de{' '}
+                          {plural(applied.filter.hidden.size, '', '', 'artista oculto', 'artistas ocultos')} de fora
+                        </li>
+                      )}
+                      {result.duplicateRows > 0 && <li>{plural(result.duplicateRows, '', '', 'linha duplicada ignorada', 'linhas duplicadas ignoradas')}</li>}
+                      {viewSources.includes('lastfm') && (
+                        <li>
+                          As horas do Last.fm são estimadas pelos intervalos entre os scrobbles, e os horários são lidos como UTC. Ele não registra músicas
+                          puladas, modo aleatório nem aparelhos, então o que depende disso deixa as reproduções dele de fora.
+                        </li>
+                      )}
+                      {viewSources.includes('youtube') && (
+                        <li>
+                          As horas do YouTube Music são estimadas pelo tempo até a próxima música começar. Ele não registra álbuns, músicas puladas, modo
+                          aleatório nem aparelhos, então o que depende disso deixa as reproduções dele de fora. Vídeos comuns do YouTube e anúncios não contam.
+                        </li>
+                      )}
+                      {result.overlapRows > 0 && app === null && (
+                        <li>
+                          {plural(result.overlapRows, '', '', 'reprodução', 'reproduções')} de {listOfNames(result.overlapPlays)} de fora de Todos os apps, em
+                          dias que seu arquivo do Spotify ou do Apple Music já cobre. Escolha o app sozinho para ver.
+                        </li>
+                      )}
+                      {app !== null && <li>Mostrando só {sourceName(app)} (App)</li>}
+                      {only !== null && <li>Mostrando só {only}</li>}
+                      {month !== null && periodLabel !== null && <li>Mostrando só {periodLabel} (Mês)</li>}
+                      {result.unmatchedArtists > 0 && (
+                        <li>
+                          {plural(result.unmatchedArtists, '', '', 'reprodução', 'reproduções')} do Apple Music sem artista em nenhum lugar do arquivo.{' '}
+                          {applied.filter.hidden.has(UNMATCHED_ARTIST)
+                            ? `Estão ocultas como “${UNMATCHED_ARTIST}”, e Ocultar artistas… mostra de novo.`
+                            : `Aparecem como “${UNMATCHED_ARTIST}”.`}
+                        </li>
+                      )}
+                      {noShuffle > 0 && (
+                        <li>
+                          {plural(noShuffle, '', '', 'reprodução não diz', 'reproduções não dizem')} se o modo aleatório estava ligado, então os números do modo
+                          aleatório deixam {noShuffle === 1 ? 'ela' : 'elas'} de fora
+                        </li>
+                      )}
+                      {result.warnings.map((w) => (
+                        <li key={w}>{w}</li>
                       ))}
-                    {result.undatedRows > 0 && (
+                    </ul>
+                  ) : (
+                    <ul>
+                      {result.sources.includes('apple') && (
+                        <li>
+                          Apple Music support is in beta. If something looks wrong,{' '}
+                          <a href="https://github.com/CarsonGodwin/on-record/issues" target="_blank" rel="noreferrer">
+                            report it on GitHub
+                          </a>{' '}
+                          with these details.
+                        </li>
+                      )}
                       <li>
-                        {formatNumber(result.undatedRows)} Last.fm scrobble{result.undatedRows === 1 ? '' : 's'} left out for being listed as 1 January 1970. The real time is lost, so they can’t go on a
-                        timeline, even with Show all scrobbles on.
+                        {result.filesRead.length} file{result.filesRead.length === 1 ? '' : 's'} read: {result.filesRead.join(', ')}
                       </li>
-                    )}
-                    {applied.filter.musicOnly && otherPlays > 0 && <li>{formatNumber(otherPlays)} podcast and audiobook plays left out (Music only)</li>}
-                    {applied.filter.years && (
                       <li>
-                        Plays outside {applied.filter.years[0]}–{applied.filter.years[1]} left out (Years)
+                        {formatNumber(result.skippedRows - result.undatedRows)} rows without track info ignored ({skippedRowsHint(result.sources)})
                       </li>
-                    )}
-                    {applied.filter.hidden.size > 0 && (
-                      <li>
-                        {formatNumber(hiddenPlays)} plays by {applied.filter.hidden.size} hidden artist{applied.filter.hidden.size === 1 ? '' : 's'} left out
-                      </li>
-                    )}
-                    {result.duplicateRows > 0 && <li>{formatNumber(result.duplicateRows)} duplicate rows ignored</li>}
-                    {viewSources.includes('lastfm') && (
-                      <li>
-                        Last.fm’s hours are estimated from the gaps between scrobbles, and its times are taken as UTC. It doesn’t record skips, shuffle or
-                        devices, so anything built on those leaves its plays out.
-                      </li>
-                    )}
-                    {viewSources.includes('youtube') && (
-                      <li>
-                        YouTube Music’s hours are estimated from the time until the next song started. It doesn’t record albums, skips, shuffle or devices,
-                        so anything built on those leaves its plays out. Plain YouTube videos and ads aren’t counted.
-                      </li>
-                    )}
-                    {result.overlapRows > 0 && app === null && (
-                      <li>
-                        {formatNumber(result.overlapRows)} {listOfNames(result.overlapPlays)} plays left out of All apps, on days your Spotify or Apple Music
-                        export already covers. Pick the app on its own to see them.
-                      </li>
-                    )}
-                    {app !== null && <li>Showing {sourceName(app)} only (App)</li>}
-                    {only !== null && <li>Showing {only} only</li>}
-                    {month !== null && periodLabel !== null && <li>Showing {periodLabel} only (Month)</li>}
-                    {result.unmatchedArtists > 0 && (
-                      <li>
-                        {formatNumber(result.unmatchedArtists)} Apple Music plays had no artist anywhere in the export.{' '}
-                        {applied.filter.hidden.has(UNMATCHED_ARTIST)
-                          ? `They’re hidden as “${UNMATCHED_ARTIST}”, and Hide Artists… shows them again.`
-                          : `They show as “${UNMATCHED_ARTIST}”.`}
-                      </li>
-                    )}
-                    {noShuffle > 0 && (
-                      <li>{formatNumber(noShuffle)} plays don’t say whether shuffle was on, so shuffle stats leave them out</li>
-                    )}
-                    {result.warnings.map((w) => (
-                      <li key={w}>{w}</li>
-                    ))}
-                  </ul>
+                      {result.repeatScrobbles.length > 0 &&
+                        (applied.filter.allScrobbles ? (
+                          <li>
+                            {formatNumber(result.repeatScrobbles.length)} repeats of a song in the same minute are counted (Show all scrobbles), at 30 seconds each. Most are
+                            probably a device or app sending the same scrobbles again.
+                          </li>
+                        ) : (
+                          <li>
+                            {formatNumber(result.repeatScrobbles.length)} Last.fm scrobble{result.repeatScrobbles.length === 1 ? '' : 's'} left out for repeating a song in the same minute. Most are probably a device or
+                            app sending the same scrobbles again, so counting them would inflate your top songs and busiest days. Last.fm still counts them, which is why its total
+                            is higher. Show all scrobbles in the {LAUNCH_KEY} menu adds them back.
+                          </li>
+                        ))}
+                      {result.undatedRows > 0 && (
+                        <li>
+                          {formatNumber(result.undatedRows)} Last.fm scrobble{result.undatedRows === 1 ? '' : 's'} left out for being listed as 1 January 1970. The real time is lost, so they can’t go on a
+                          timeline, even with Show all scrobbles on.
+                        </li>
+                      )}
+                      {applied.filter.musicOnly && otherPlays > 0 && <li>{formatNumber(otherPlays)} podcast and audiobook plays left out (Music only)</li>}
+                      {applied.filter.years && (
+                        <li>
+                          Plays outside {applied.filter.years[0]}–{applied.filter.years[1]} left out (Years)
+                        </li>
+                      )}
+                      {applied.filter.hidden.size > 0 && (
+                        <li>
+                          {formatNumber(hiddenPlays)} plays by {applied.filter.hidden.size} hidden artist{applied.filter.hidden.size === 1 ? '' : 's'} left out
+                        </li>
+                      )}
+                      {result.duplicateRows > 0 && <li>{formatNumber(result.duplicateRows)} duplicate rows ignored</li>}
+                      {viewSources.includes('lastfm') && (
+                        <li>
+                          Last.fm’s hours are estimated from the gaps between scrobbles, and its times are taken as UTC. It doesn’t record skips, shuffle or
+                          devices, so anything built on those leaves its plays out.
+                        </li>
+                      )}
+                      {viewSources.includes('youtube') && (
+                        <li>
+                          YouTube Music’s hours are estimated from the time until the next song started. It doesn’t record albums, skips, shuffle or devices,
+                          so anything built on those leaves its plays out. Plain YouTube videos and ads aren’t counted.
+                        </li>
+                      )}
+                      {result.overlapRows > 0 && app === null && (
+                        <li>
+                          {formatNumber(result.overlapRows)} {listOfNames(result.overlapPlays)} plays left out of All apps, on days your Spotify or Apple Music
+                          export already covers. Pick the app on its own to see them.
+                        </li>
+                      )}
+                      {app !== null && <li>Showing {sourceName(app)} only (App)</li>}
+                      {only !== null && <li>Showing {only} only</li>}
+                      {month !== null && periodLabel !== null && <li>Showing {periodLabel} only (Month)</li>}
+                      {result.unmatchedArtists > 0 && (
+                        <li>
+                          {formatNumber(result.unmatchedArtists)} Apple Music plays had no artist anywhere in the export.{' '}
+                          {applied.filter.hidden.has(UNMATCHED_ARTIST)
+                            ? `They’re hidden as “${UNMATCHED_ARTIST}”, and Hide Artists… shows them again.`
+                            : `They show as “${UNMATCHED_ARTIST}”.`}
+                        </li>
+                      )}
+                      {noShuffle > 0 && (
+                        <li>{formatNumber(noShuffle)} plays don’t say whether shuffle was on, so shuffle stats leave them out</li>
+                      )}
+                      {result.warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                  )}
                 </details>
                 <p className="colophon">
-                  My Listening Record is open source.{' '}
+                  {tr('Proudly developed by Jason Mello. My Listening Record is open source.', 'Orgulhosamente desenvolvido por Jason Mello. O My Listening Record tem código aberto.')}{' '}
                   <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
-                    Star it, report a bug or support it on GitHub
+                    {tr('Star it, report a bug or support it on GitHub', 'Dê uma estrela, avise sobre um erro ou apoie no GitHub')}
                   </a>
                   .
                 </p>
                 <p className="disclaimer">
-                  My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
-                  Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of Last.fm Ltd.
+                  {isPt() ? (
+                    <>
+                      O My Listening Record é um projeto independente, sem vínculo, aprovação ou patrocínio de Spotify AB, Apple Inc., Google LLC ou Last.fm Ltd.
+                      Spotify é marca registrada da Spotify AB. Apple Music é marca registrada da Apple Inc. YouTube Music é marca registrada da Google LLC. Last.fm é
+                      marca registrada da Last.fm Ltd.
+                    </>
+                  ) : (
+                    <>
+                      My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
+                      Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of
+                      Last.fm Ltd.
+                    </>
+                  )}
                 </p>
               </footer>
             )}
@@ -992,7 +1184,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
       )}
       {/* Paints before the charts are worked out again, so the moment that takes doesn't look like a hang */}
       <p className="dash__updating" role="status">
-        {updating ? 'Updating the charts…' : ''}
+        {updating ? tr('Updating the charts…', 'Atualizando os gráficos…') : ''}
       </p>
 
       {tourStep !== null && (
@@ -1010,19 +1202,22 @@ export function Dashboard({ result, isSample, onReset }: Props) {
 }
 
 function NotEnough() {
-  return <p className="empty">Not enough music in this period to draw this one.</p>
+  return <p className="empty">{tr('Not enough music in this period to draw this one.', 'Não há música suficiente neste período para desenhar este.')}</p>
 }
 
 /** The apps some plays came from, by name: "YouTube Music and Last.fm" */
 function listOfNames(plays: { source: DataSource }[]): string {
   const names = [...new Set(plays.map((p) => p.source))].map(sourceName)
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '')
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${tr('and', 'e')} ${names[names.length - 1]}` : (names[0] ?? '')
 }
 
 /** What usually leaves a row without track info, for the load details */
 function skippedRowsHint(sources: DataSource[]): string {
-  if (sources.length === 1 && sources[0] === 'lastfm') return 'usually the song playing as the export ran'
-  if (sources.length === 1 && sources[0] === 'youtube') return 'usually videos that have since been removed'
-  if (sources.includes('apple')) return sources.includes('spotify') ? 'usually local files on Spotify, radio on Apple Music' : 'usually radio'
-  return 'usually local files'
+  if (sources.length === 1 && sources[0] === 'lastfm') return tr('usually the song playing as the export ran', 'em geral, a música que tocava quando o arquivo foi gerado')
+  if (sources.length === 1 && sources[0] === 'youtube') return tr('usually videos that have since been removed', 'em geral, vídeos que já foram removidos')
+  if (sources.includes('apple'))
+    return sources.includes('spotify')
+      ? tr('usually local files on Spotify, radio on Apple Music', 'em geral, arquivos locais no Spotify e rádio no Apple Music')
+      : tr('usually radio', 'em geral, rádio')
+  return tr('usually local files', 'em geral, arquivos locais')
 }

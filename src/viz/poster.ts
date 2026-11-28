@@ -2,6 +2,7 @@ import { area, curveBasis, line } from 'd3-shape'
 import type { GraphLink, GraphNode, Records } from '../data/insights'
 import { dayNumber, type FunStats, type WearOut } from '../data/stats'
 import { formatDate, formatDuration, formatNumber } from '../lib/format'
+import { plural, tr } from '../lib/i18n'
 import { mulberry32 } from '../lib/random'
 import { starSize, type Layout } from './constellation'
 import { renderDeepPoster } from './posterDeep'
@@ -41,9 +42,24 @@ export const isDarkPaper = (paper: PosterPaper) => paper === 'midnight'
 
 /** Print stays under iOS Safari's ~16.7 megapixel canvas limit */
 export const POSTER_SIZES: Record<PosterSize, { label: string; ratio: string; width: number; height: number; note: string }> = {
-  post: { label: 'Post', ratio: '4:5', width: 2160, height: 2700, note: 'Instagram feed' },
-  story: { label: 'Story', ratio: '9:16', width: 2160, height: 3840, note: 'Stories and phone wallpapers' },
-  print: { label: 'Print', ratio: '2:3', width: 3000, height: 4500, note: '10 × 15 in at 300 dpi' },
+  post: size('4:5', 2160, 2700, ['Post', 'Instagram feed'], ['Post', 'Feed do Instagram']),
+  story: size('9:16', 2160, 3840, ['Story', 'Stories and phone wallpapers'], ['Story', 'Stories e fundo de tela do celular']),
+  print: size('2:3', 3000, 4500, ['Print', '10 × 15 in at 300 dpi'], ['Impressão', '10 × 15 cm a 300 dpi']),
+}
+
+/** A size whose words are read when they're used, so they follow the page's language */
+function size(ratio: string, width: number, height: number, en: [string, string], pt: [string, string]) {
+  return {
+    ratio,
+    width,
+    height,
+    get label() {
+      return tr(en[0], pt[0])
+    },
+    get note() {
+      return tr(en[1], pt[1])
+    },
+  }
 }
 
 /** Designs drawn for particular sizes; the rest fit any */
@@ -102,18 +118,22 @@ export function posterMoments(model: RecordModel, fun: FunStats, rec: Records, p
   const minuteOf = (d: Date) => d.getHours() * 60 + d.getMinutes()
   const out: PosterMoment[] = []
   if (fun.biggestDay) {
-    out.push({ kind: 'day', label: 'Longest day', value: formatDuration(fun.biggestDay.ms), detail: formatDate(fun.biggestDay.date), ring: ringOf(fun.biggestDay.date) })
+    out.push({ kind: 'day', label: tr('Longest day', 'Dia mais longo'), value: formatDuration(fun.biggestDay.ms), detail: formatDate(fun.biggestDay.date), ring: ringOf(fun.biggestDay.date) })
   }
   if (fun.longestStreak && fun.longestStreak.days > 1) {
     const { start, end, days } = fun.longestStreak
-    out.push({ kind: 'streak', label: 'Longest streak', value: `${formatNumber(days)} days`, detail: `${formatDate(start)} – ${formatDate(end)}`, ring: ringOf(start), ringEnd: ringOf(end) })
+    out.push({
+      kind: 'streak',
+      label: tr('Longest streak', 'Maior sequência'),
+      value: plural(days, 'days', 'days', 'dia', 'dias'),
+      detail: `${formatDate(start)} – ${formatDate(end)}`, ring: ringOf(start), ringEnd: ringOf(end) })
   }
   if (rec.marathon) {
     const start = new Date(rec.marathon.start)
     const from = minuteOf(start)
     out.push({
       kind: 'session',
-      label: 'Longest session',
+      label: tr('Longest session', 'Maior sessão'),
       value: formatDuration(rec.marathon.ms),
       detail: formatDate(start),
       ring: ringOf(start),
@@ -123,15 +143,18 @@ export function posterMoments(model: RecordModel, fun: FunStats, rec: Records, p
   }
   if (rec.firstPlay) {
     const d = new Date(rec.firstPlay.date)
-    out.push({ kind: 'first', label: 'First spin', value: rec.firstPlay.title, detail: rec.firstPlay.artist, ring: ringOf(d), from: minuteOf(d) })
+    out.push({ kind: 'first', label: tr('First spin', 'Primeira música'), value: rec.firstPlay.title, detail: rec.firstPlay.artist, ring: ringOf(d), from: minuteOf(d) })
   }
   if (fun.topWeek && fun.topWeek.count > 1) {
     const { title, artist, start, end, count, plays } = fun.topWeek
     out.push({
       kind: 'week',
-      label: 'Most played in a week',
+      label: tr('Most played in a week', 'Mais tocada numa semana'),
       value: title,
-      detail: `${artist}, ${formatNumber(count)} ${playWord}s the week of ${formatDate(start)}`,
+      detail: tr(
+        `${artist}, ${formatNumber(count)} ${playWord}s the week of ${formatDate(start)}`,
+        `${artist}, ${playWord === 'scrobble' ? plural(count, 'scrobble', 'scrobbles', 'scrobble', 'scrobbles') : plural(count, 'play', 'plays', 'reprodução', 'reproduções')} na semana de ${formatDate(start)}`,
+      ),
       ring: ringOf(start),
       ringEnd: ringOf(end),
       plays: plays.map((d) => ({ ring: ringOf(d), minute: minuteOf(d) })),
@@ -156,14 +179,21 @@ const PAPERS: Record<PosterPaper, Paper> = {
   scrobble: { bg: '#ffffff', ink: '#222222', muted: 'rgba(34, 34, 34, 0.66)', rule: 'rgba(34, 34, 34, 0.16)', dark: false },
 }
 
-const CAPTIONS: Record<PosterDesign, string> = {
-  record: 'One groove per day, label to rim. Midnight at the top, clockwise.',
-  deep: '',
-  sleeve: 'One groove per day, label to rim. Midnight at the top, clockwise.',
-  annotated: 'Fig. 1. One groove per day, label to rim. Midnight at the top, clockwise.',
-  macro: 'One groove per day. Midnight at the top, clockwise.',
-  constellation: 'Stars are artists, sized by hours. Lines join artists played back to back.',
-  pulse: 'One line per artist, in order of discovery, scaled to its own peak.',
+/** The key to each design's picture, made when it's drawn so it follows the page's language */
+function caption(design: PosterDesign): string {
+  const groove = tr('One groove per day, label to rim. Midnight at the top, clockwise.', 'Um sulco por dia, do selo à borda. Meia-noite no topo, sentido horário.')
+  return {
+    record: groove,
+    deep: '',
+    sleeve: groove,
+    annotated: `Fig. 1. ${groove}`,
+    macro: tr('One groove per day. Midnight at the top, clockwise.', 'Um sulco por dia. Meia-noite no topo, sentido horário.'),
+    constellation: tr(
+      'Stars are artists, sized by hours. Lines join artists played back to back.',
+      'Estrelas são artistas, maiores com mais horas. Linhas ligam artistas ouvidos em sequência.',
+    ),
+    pulse: tr('One line per artist, in order of discovery, scaled to its own peak.', 'Uma linha por artista, na ordem da descoberta, na escala do próprio pico.'),
+  }[design]
 }
 
 export interface PosterOptions {
@@ -203,7 +233,7 @@ export function renderPoster(ctx: CanvasRenderingContext2D, W: number, H: number
   ctx.fillStyle = p.ink
   ctx.font = `650 ${2.6 * u}px ${DISPLAY}`
   ctx.textAlign = 'left'
-  ctx.fillText('A listening record', pad, pad + 2.4 * u)
+  ctx.fillText(tr('A listening record', 'O que eu ouvi'), pad, pad + 2.4 * u)
   ctx.textAlign = 'right'
   ctx.fillText(data.period, W - pad, pad + 2.4 * u)
   ctx.fillStyle = p.rule
@@ -294,7 +324,7 @@ function placeRecord(ctx: CanvasRenderingContext2D, data: PosterData, x: number,
     colors: data.recordColors,
     focus: null,
     title: data.recordTitle,
-    subtitle: `${formatNumber(data.stats.hours)} hours, ${formatNumber(data.stats.artists)} artists`,
+    subtitle: totalsLine(data),
     labelColor: accent,
     sheen: true,
     ink: p.muted,
@@ -366,7 +396,7 @@ function sleeveArt(ctx: CanvasRenderingContext2D, data: PosterData, o: PosterOpt
   ctx.fillStyle = coverInk
   ctx.font = `700 ${head}px ${DISPLAY}`
   ctx.textAlign = 'left'
-  ctx.fillText('Side A', sx + cp, sy + cp + head * 0.8)
+  ctx.fillText(tr('Side A', 'Lado A'), sx + cp, sy + cp + head * 0.8)
   ctx.textAlign = 'right'
   ctx.fillText(data.recordTitle, sx + S - cp, sy + cp + head * 0.8)
   ctx.fillStyle = withAlpha(coverInk, 0.25)
@@ -612,7 +642,7 @@ function macroPoster(ctx: CanvasRenderingContext2D, data: PosterData, W: number,
   const inset = 1.8 * u
   const noteFont = `500 ${2.2 * u}px ${DISPLAY}`
   ctx.font = noteFont
-  const note = wrapLines(ctx, CAPTIONS.macro, cw - 2 * inset)
+  const note = wrapLines(ctx, caption('macro'), cw - 2 * inset)
   // From the rule to the last line's descender: 1.9u down to the first baseline, then 2.9u a line
   const noteH = 1.9 * u + (note.length - 1) * 2.9 * u
   const ch = 4.8 * u + items.length * rowH + 1.6 * u + noteH + 1.7 * u
@@ -629,7 +659,7 @@ function macroPoster(ctx: CanvasRenderingContext2D, data: PosterData, W: number,
     const pt = groovePoint(model, origin.x, origin.y, size, m.ring, inQuarter(preferred) ? preferred : best * 360 + 180)
     const fromCenter = Math.hypot(pt.x - cx, pt.y - cy)
     if (pt.x < pad || pt.x > W - pad || pt.y < pad + 4 * u || pt.y > H - pad - 4 * u || fromCenter < lr + 4 * u) return []
-    const text = `${m.label}: ${m.value} on ${m.detail}`
+    const text = tr(`${m.label}: ${m.value} on ${m.detail}`, `${m.label}: ${m.value} em ${m.detail}`)
     const tw = Math.min(ctx.measureText(text).width, W - 2 * pad - 2.4 * u)
     const dot = { x0: pt.x - dotR, x1: pt.x + dotR, y0: pt.y - dotR, y1: pt.y + dotR }
     if (hits(dot, key, u)) return []
@@ -720,7 +750,7 @@ function macroPoster(ctx: CanvasRenderingContext2D, data: PosterData, W: number,
   let at = bottom ? H - pad - total : pad
   at += stack[0]
   ctx.font = `650 ${2.4 * u}px ${DISPLAY}`
-  ctx.fillText('A listening record', tx, at)
+  ctx.fillText(tr('A listening record', 'O que eu ouvi'), tx, at)
   spacing(ctx, '-0.02em')
   at += stack[1]
   ctx.font = `800 ${ts}px ${DISPLAY}`
@@ -729,7 +759,7 @@ function macroPoster(ctx: CanvasRenderingContext2D, data: PosterData, W: number,
   at += stack[2]
   fitText(ctx, data.subtitle, tx, at, tw, 4 * u, `{px}px ${SERIF}`)
   at += stack[3]
-  const totals = `${formatNumber(data.stats.hours)} hours, ${formatNumber(data.stats.artists)} artists`
+  const totals = totalsLine(data)
   measureFit(ctx, totals, tw, 2.4 * u, `600 {px}px ${DISPLAY}`)
   ctx.fillText(totals, tx, at)
 
@@ -741,7 +771,7 @@ function macroPoster(ctx: CanvasRenderingContext2D, data: PosterData, W: number,
   ctx.textAlign = 'left'
   ctx.fillStyle = '#f4f1ea'
   ctx.font = `700 ${2 * u}px ${DISPLAY}`
-  ctx.fillText('My listening record', kx + inset, ky + 3.2 * u)
+  ctx.fillText(tr('My listening record', 'O que eu ouvi'), kx + inset, ky + 3.2 * u)
   ctx.textAlign = 'right'
   ctx.fillStyle = 'rgba(244, 241, 234, 0.62)'
   ctx.font = `600 ${2 * u}px ${DISPLAY}`
@@ -755,7 +785,7 @@ function macroPoster(ctx: CanvasRenderingContext2D, data: PosterData, W: number,
     ctx.textAlign = 'right'
     ctx.fillStyle = 'rgba(244, 241, 234, 0.62)'
     ctx.font = `500 ${1.7 * u}px ${MONO}`
-    const hours = `${formatNumber(item.ms / 3_600_000)} hrs`
+    const hours = `${formatNumber(item.ms / 3_600_000)} ${tr('hrs', 'h')}`
     ctx.fillText(hours, kx + cw - inset, base)
     const hw = ctx.measureText(hours).width
     ctx.textAlign = 'left'
@@ -1054,9 +1084,9 @@ function footer(
   ctx.textAlign = 'left'
   ctx.fillStyle = p.muted
   ctx.font = `650 ${1.9 * u}px ${DISPLAY}`
-  ctx.fillText('Top artists', pad, at.listHeadY - 0.9 * u)
+  ctx.fillText(tr('Top artists', 'Mais ouvidos'), pad, at.listHeadY - 0.9 * u)
   ctx.textAlign = 'right'
-  ctx.fillText('Hours', W - pad, at.listHeadY - 0.9 * u)
+  ctx.fillText(tr('Hours', 'Horas'), W - pad, at.listHeadY - 0.9 * u)
   ctx.fillStyle = p.rule
   ctx.fillRect(pad, at.listHeadY, W - 2 * pad, Math.max(1, 0.12 * u))
 
@@ -1097,17 +1127,29 @@ function footer(
   ctx.textAlign = 'left'
   ctx.fillStyle = p.ink
   const { hours, artists, peak } = data.stats
-  const stats = `${formatNumber(hours)} hours, ${formatNumber(artists)} artists, busiest around ${peak}.`
+  const stats = tr(
+    `${formatNumber(hours)} hours, ${formatNumber(artists)} artists, busiest around ${peak}.`,
+    `${formatNumber(hours)} horas, ${formatNumber(artists)} artistas, hora de pico: ${peak}.`,
+  )
   measureFit(ctx, stats, W - 2 * pad, 2.8 * u, `600 {px}px ${DISPLAY}`)
   ctx.fillText(stats, pad, at.statsY)
 
   // The key to the picture gets the whole width; the header already says what the poster is
   ctx.fillStyle = p.muted
-  measureFit(ctx, CAPTIONS[design], W - 2 * pad, 2.6 * u, `500 {px}px ${DISPLAY}`)
-  ctx.fillText(CAPTIONS[design], pad, at.captionY)
+  const key = caption(design)
+  measureFit(ctx, key, W - 2 * pad, 2.6 * u, `500 {px}px ${DISPLAY}`)
+  ctx.fillText(key, pad, at.captionY)
 }
 
 // ---------- Helpers ----------
+
+/** "1,234 hours, 312 artists" */
+function totalsLine(data: PosterData): string {
+  return tr(
+    `${formatNumber(data.stats.hours)} hours, ${formatNumber(data.stats.artists)} artists`,
+    `${formatNumber(data.stats.hours)} horas, ${formatNumber(data.stats.artists)} artistas`,
+  )
+}
 
 /** Breaks text into lines no wider than `width` in the current font */
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {

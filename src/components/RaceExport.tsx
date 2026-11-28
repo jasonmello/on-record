@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { Bins, RaceData } from '../data/insights'
+import { tr } from '../lib/i18n'
 import { InCards } from '../lib/stage'
 import { coverFor, drawCover, whenCoverFonts } from '../viz/cover'
 import { makeRaceVideo, raceVideoMode } from '../viz/raceVideo'
@@ -94,28 +95,28 @@ export function RaceExport({ bins, race, colors, onBusy }: Props) {
     if (cards) {
       // On a card the finished video takes the race's place until you close it
       return (
-        <section className="race-share" aria-label="Your race video">
-          <video className="race-share__video" src={phase.url} autoPlay muted loop playsInline aria-label="Your race as a story video" />
-          <p className="race-share__title">Your race, ready for your story</p>
-          <p className="race-share__note">Made on your phone. Nothing was uploaded.</p>
+        <section className="race-share" aria-label={tr('Your race video', 'Seu vídeo da corrida')}>
+          <video className="race-share__video" src={phase.url} autoPlay muted loop playsInline aria-label={tr('Your race as a story video', 'Sua corrida como vídeo para o story')} />
+          <p className="race-share__title">{tr('Your race, ready for your story', 'Sua corrida, pronta para o seu story')}</p>
+          <p className="race-share__note">{tr('Made on your phone. Nothing was uploaded.', 'Feito no seu celular. Nada foi enviado.')}</p>
           {shareable ? (
             <button type="button" className="button race-share__go" onClick={() => share(file, phase.url)} autoFocus>
               <ShareIcon />
-              Share to your story
+              {tr('Share to your story', 'Compartilhar no story')}
             </button>
           ) : (
             <button type="button" className="button race-share__go" onClick={() => save(file, phase.url)} autoFocus>
-              Save video
+              {tr('Save video', 'Salvar vídeo')}
             </button>
           )}
           <div className="race-share__more">
             {shareable && (
               <button type="button" className="race-share__link" onClick={() => save(file, phase.url)}>
-                Save video
+                {tr('Save video', 'Salvar vídeo')}
               </button>
             )}
             <button type="button" className="race-share__link" onClick={() => setPhase({ kind: 'idle' })}>
-              Close
+              {tr('Close', 'Fechar')}
             </button>
           </div>
         </section>
@@ -123,22 +124,22 @@ export function RaceExport({ bins, race, colors, onBusy }: Props) {
     }
     return (
       <div className="race-export race-export--done">
-        <video className="race-export__video" src={phase.url} autoPlay muted loop playsInline aria-label="Your race as a story video" />
+        <video className="race-export__video" src={phase.url} autoPlay muted loop playsInline aria-label={tr('Your race as a story video', 'Sua corrida como vídeo para o story')} />
         <div className="race-export__side">
-          <p className="race-export__title">Your race, ready for your story</p>
-          <p className="field__note">1080 × 1920, made on your device. Nothing is uploaded.</p>
+          <p className="race-export__title">{tr('Your race, ready for your story', 'Sua corrida, pronta para o seu story')}</p>
+          <p className="field__note">{tr('1080 × 1920, made on your device. Nothing is uploaded.', '1080 × 1920, feito no seu aparelho. Nada é enviado.')}</p>
           <div className="race-export__actions">
             {shareable && (
               <button type="button" className="button" onClick={() => share(file, phase.url)}>
-                Share…
+                {tr('Share…', 'Compartilhar…')}
               </button>
             )}
             <button type="button" className="button button--ghost" onClick={() => save(file, phase.url)}>
-              Save video
+              {tr('Save video', 'Salvar vídeo')}
             </button>
           </div>
           <button type="button" className="race-export__close" onClick={() => setPhase({ kind: 'idle' })}>
-            Close
+            {tr('Close', 'Fechar')}
           </button>
         </div>
       </div>
@@ -152,14 +153,16 @@ export function RaceExport({ bins, race, colors, onBusy }: Props) {
         <div className="race-export__meter">
           <span className="race-export__status" aria-live="polite">
             {/* Recording plays the race through once in real time, so it needs the tab in front */}
-            {mode === 'record' ? `Recording, keep this tab open… ${pct}%` : `Making your video… ${pct}%`}
+            {mode === 'record'
+              ? tr(`Recording, keep this tab open… ${pct}%`, `Gravando, deixe esta aba aberta… ${pct}%`)
+              : tr(`Making your video… ${pct}%`, `Fazendo seu vídeo… ${pct}%`)}
           </span>
-          <div className="race-export__progress" role="progressbar" aria-label="Making your video" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <div className="race-export__progress" role="progressbar" aria-label={tr('Making your video', 'Fazendo seu vídeo')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
             <i style={{ width: `${pct}%` }} />
           </div>
         </div>
         <button type="button" className="race-export__cancel" onClick={cancel}>
-          Cancel
+          {tr('Cancel', 'Cancelar')}
         </button>
       </div>
     )
@@ -170,15 +173,15 @@ export function RaceExport({ bins, race, colors, onBusy }: Props) {
       {cards ? (
         <button type="button" className="button race-export__go" onClick={render} disabled={!mode}>
           <ShareIcon />
-          Share to your story
+          {tr('Share to your story', 'Compartilhar no story')}
         </button>
       ) : (
         <button type="button" className="button button--ghost button--small" onClick={render} disabled={!mode}>
-          Make a story video
+          {tr('Make a story video', 'Fazer vídeo para o story')}
         </button>
       )}
-      {!mode && <span className="field__note">This browser can’t make videos.</span>}
-      {phase.kind === 'error' && <span className="field__note">Couldn’t make the video in this browser.</span>}
+      {!mode && <span className="field__note">{tr('This browser can’t make videos.', 'Este navegador não consegue fazer vídeos.')}</span>}
+      {phase.kind === 'error' && <span className="field__note">{tr('Couldn’t make the video in this browser.', 'Não deu para fazer o vídeo neste navegador.')}</span>}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState, type Mou
 import type { SongStat } from '../data/insights'
 import { hatedFact, loveHate, lovedFact, type LoveHatePick, type SongTally } from '../data/lovehate'
 import { formatDuration, formatNumber, formatPercent } from '../lib/format'
+import { isPt, tr } from '../lib/i18n'
 import { usePageScroll, useWidth } from '../lib/hooks'
 import { leaveUnlessTouch } from '../lib/pointer'
 import { SERIES } from '../lib/palette'
@@ -38,8 +39,8 @@ export function LoveHate({ songs, skipRate, plays }: Props) {
   const marks = useMemo(
     () =>
       [
-        { key: pick.loved[0]?.key, tag: 'Most loved' },
-        { key: pick.hated[0]?.key, tag: 'Most skipped' },
+        { key: pick.loved[0]?.key, tag: tr('Most loved', 'Mais amada') },
+        { key: pick.hated[0]?.key, tag: tr('Most skipped', 'Mais pulada') },
       ].filter((m): m is { key: string; tag: string } => !!m.key),
     [pick],
   )
@@ -60,18 +61,24 @@ function Duel({ pick }: { pick: LoveHatePick }) {
   return (
     <div className="duel">
       <DuelSide
-        title="Most loved"
+        title={tr('Most loved', 'Mais amadas')}
         swatch={KEPT}
         songs={pick.loved}
         fact={lovedFact}
-        empty={`Every song you started ${n} or more times got skipped more than 1 time in 5.`}
+        empty={tr(
+          `Every song you started ${n} or more times got skipped more than 1 time in 5.`,
+          `Toda música que você começou ${n} vezes ou mais foi pulada em mais de 1 a cada 5.`,
+        )}
       />
       <DuelSide
-        title="Most skipped"
+        title={tr('Most skipped', 'Mais puladas')}
         swatch={SKIPPED}
         songs={pick.hated}
         fact={hatedFact}
-        empty={`Nothing you started ${n} or more times got skipped more often than not.`}
+        empty={tr(
+          `Nothing you started ${n} or more times got skipped more often than not.`,
+          `Nada que você começou ${n} vezes ou mais foi pulado na maioria das vezes.`,
+        )}
       />
     </div>
   )
@@ -117,7 +124,7 @@ function DuelSide({ title, swatch, songs, fact, empty }: SideProps) {
                   </span>
                   {/* Both sides count skips, so the numbers read the same way: few on one side, most of them on the other */}
                   <span className="duel__count">
-                    {formatNumber(s.skips)} of {formatNumber(s.starts)} skipped
+                    {isPt() ? `${formatNumber(s.skips)} de ${formatNumber(s.starts)} puladas` : `${formatNumber(s.skips)} of ${formatNumber(s.starts)} skipped`}
                   </span>
                 </li>
               ))}
@@ -218,7 +225,10 @@ function Scatter({ songs, skipRate, marks }: ScatterProps) {
         width={width}
         height={height}
         role="img"
-        aria-label={`Scatter plot of your ${songs.length} most played songs by plays and skip rate`}
+        aria-label={tr(
+          `Scatter plot of your ${songs.length} most played songs by plays and skip rate`,
+          `Gráfico de dispersão das suas ${songs.length} músicas mais tocadas, por reproduções e taxa de puladas`,
+        )}
         onPointerMove={onMove}
         onPointerDown={onMove}
         onPointerLeave={leaveUnlessTouch(clearHover)}
@@ -241,26 +251,26 @@ function Scatter({ songs, skipRate, marks }: ScatterProps) {
           </text>
         ))}
         <text x={M.left + innerW} y={height - 4} textAnchor="end" className="axis-title">
-          Plays →
+          {tr('Plays →', 'Reproduções →')}
         </text>
         <text x={12} y={M.top - 6} className="axis-title">
-          ↑ Skipped
+          {tr('↑ Skipped', '↑ Puladas')}
         </text>
 
         <line x1={x(midPlays)} x2={x(midPlays)} y1={M.top} y2={M.top + innerH} className="divider" />
         <line x1={M.left} x2={M.left + innerW} y1={y(skipRate)} y2={y(skipRate)} className="divider" />
 
         <text x={M.left + innerW - 8} y={M.top + 22} textAnchor="end" className="quadrant">
-          love–hate
+          {tr('love–hate', 'amor e ódio')}
         </text>
         <text x={M.left + innerW - 8} y={M.top + innerH - 10} textAnchor="end" className="quadrant">
-          ride or die
+          {tr('ride or die', 'fiéis')}
         </text>
         <text x={M.left + 10} y={M.top + 22} className="quadrant">
-          hard pass
+          {tr('hard pass', 'nem pensar')}
         </text>
         <text x={M.left + 10} y={M.top + innerH - 10} className="quadrant">
-          deep cuts
+          {tr('deep cuts', 'lado B')}
         </text>
 
         {songs.map((s, i) => (
@@ -298,13 +308,13 @@ function Scatter({ songs, skipRate, marks }: ScatterProps) {
           <span className="float-tip__title">{hovered.title}</span>
           <span>{hovered.artist}</span>
           <span className="float-tip__row">
-            Started <b>{formatNumber(hovered.plays)}×</b>
+            {tr('Started', 'Começada')} <b>{formatNumber(hovered.plays)}×</b>
           </span>
           <span className="float-tip__row">
-            Skipped <b>{formatPercent(hovered.skips / hovered.plays)}</b>
+            {tr('Skipped', 'Pulada')} <b>{formatPercent(hovered.skips / hovered.plays)}</b>
           </span>
           <span className="float-tip__row">
-            Listened <b>{formatDuration(hovered.ms)}</b>
+            {tr('Listened', 'Ouvida')} <b>{formatDuration(hovered.ms)}</b>
           </span>
         </FloatTip>
       )}
@@ -318,11 +328,11 @@ export function LoveHateTable({ songs }: { songs: SongStat[] }) {
     <table>
       <thead>
         <tr>
-          <th>Song</th>
-          <th>Artist</th>
-          <th className="num">Plays</th>
-          <th className="num">Skipped</th>
-          <th className="num">Time</th>
+          <th>{tr('Song', 'Música')}</th>
+          <th>{tr('Artist', 'Artista')}</th>
+          <th className="num">{tr('Plays', 'Reproduções')}</th>
+          <th className="num">{tr('Skipped', 'Puladas')}</th>
+          <th className="num">{tr('Time', 'Tempo')}</th>
         </tr>
       </thead>
       <tbody>
