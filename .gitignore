@@ -23,11 +23,14 @@ dist-ssr
 *.sln
 *.sw?
 
-# Personal Spotify, Apple Music and Last.fm exports: never commit real listening data
+# Personal Spotify, Apple Music, YouTube Music and Last.fm exports: never commit real listening data
 # (a Last.fm export is named after its user, so that takes every CSV)
 *.csv
 *.zip
 Streaming_History*.json
+# Google Takeout's YouTube history, in English and Portuguese
+watch-history*.json
+hist*rico-de-visualiza*.json
 StreamingHistory*.json
 Spotify Extended Streaming History/
 my_spotify_data/

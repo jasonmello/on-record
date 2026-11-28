@@ -193,7 +193,7 @@ describe('a play activity too long to hold as one string', () => {
     const warnings: string[] = []
     const found = await readPlayActivity(FILE_NAMES.playActivity, stream, warnings, { bytes: PLAYS.length, events: 100 })
     expect(warnings).toEqual([TOO_LARGE])
-    expect(found).toEqual({ spotify: [], apple: [], lastfm: [], appleSkipped: true, failures: [TOO_LARGE] })
+    expect(found).toEqual({ spotify: [], apple: [], lastfm: [], youtube: [], appleSkipped: true, failures: [TOO_LARGE] })
     expect(read).toBe(2)
   })
 

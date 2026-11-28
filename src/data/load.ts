@@ -4,6 +4,8 @@ import { appleFileKind, isAppleArchiveName, type AppleFile } from './appleFiles'
 import type { LastfmFile } from './lastfm'
 import { isBasicHistoryRecord, isStreamRecord, toPlay } from './parse'
 import { generateSampleRecords } from './sample'
+import type { YoutubeFile } from './youtube'
+import { isYoutubeHistoryPath, isYoutubeHtmlHistory } from './youtubeFiles'
 
 /** One parsed Spotify JSON file, before its rows are validated */
 interface Batch {
@@ -16,6 +18,7 @@ interface Found {
   spotify: Batch[]
   apple: AppleFile[]
   lastfm: LastfmFile[]
+  youtube: YoutubeFile[]
   /** An Apple Music file or archive couldn't be used, which has already been explained */
   appleSkipped: boolean
   /** The warnings about files that could have held history but weren't read */
@@ -23,7 +26,7 @@ interface Found {
 }
 
 function nothing(): Found {
-  return { spotify: [], apple: [], lastfm: [], appleSkipped: false, failures: [] }
+  return { spotify: [], apple: [], lastfm: [], youtube: [], appleSkipped: false, failures: [] }
 }
 
 /** A file that could have held history but wasn't read: a warning, and one the dashboard says up front */
@@ -51,6 +54,8 @@ interface Part {
   overlapRows?: number
   undatedRows?: number
   repeats?: Play[]
+  /** Plays a richer export's days replace, kept for the view of this app on its own */
+  overlap?: Play[]
 }
 
 /**
@@ -71,7 +76,7 @@ export function isHistoryFileName(path: string): boolean {
 
 /** True for any file worth keeping from a dropped folder, from either service */
 export function isImportFileName(path: string): boolean {
-  return isHistoryFileName(path) || appleFileKind(path) !== null || isAppleArchiveName(path)
+  return isHistoryFileName(path) || appleFileKind(path) !== null || isAppleArchiveName(path) || isYoutubeHistoryPath(path)
 }
 
 /**
@@ -158,15 +163,19 @@ export async function loadFiles(files: File[], unreadableNames: string[] = []): 
     appleFiles.length > 0
       ? (await import('./apple')).loadApple(appleFiles, warnings, { spotify: spotify.plays, skippedFiles: found.some((f) => f.appleSkipped) })
       : null
+  // YouTube Music and Last.fm only say what started and when, so a day Spotify or Apple Music covers is theirs
+  const richer = [...spotify.plays, ...(apple?.plays ?? [])]
+  const youtubeFiles = found.flatMap((f) => f.youtube)
+  const youtube = youtubeFiles.length > 0 ? (await import('./youtube')).loadYoutube(youtubeFiles, richer) : null
   // Last, because the other services decide which of its days are needed. Only people who drop a CSV download it.
   const lastfmFiles = found.flatMap((f) => f.lastfm)
-  const lastfm = lastfmFiles.length > 0 ? (await import('./lastfm')).loadLastfm(lastfmFiles, [...spotify.plays, ...(apple?.plays ?? [])]) : null
-  return collect({ spotify, apple, lastfm }, warnings, found.flatMap((f) => f.failures))
+  const lastfm = lastfmFiles.length > 0 ? (await import('./lastfm')).loadLastfm(lastfmFiles, [...richer, ...(youtube?.plays ?? [])]) : null
+  return collect({ spotify, apple, youtube, lastfm }, warnings, found.flatMap((f) => f.failures))
 }
 
 /** Builds the same LoadResult from generated data, for visitors without an export. */
 export function loadSample(): LoadResult {
-  return collect({ spotify: readSpotify([{ name: 'Sample data', rows: generateSampleRecords() }], []), apple: null, lastfm: null }, [], [])
+  return collect({ spotify: readSpotify([{ name: 'Sample data', rows: generateSampleRecords() }], []), apple: null, youtube: null, lastfm: null }, [], [])
 }
 
 async function readFile(file: File, warnings: string[], activity: PlayActivityBudget, scrobbles: PlayActivityBudget): Promise<Found> {
@@ -192,7 +201,7 @@ async function readFile(file: File, warnings: string[], activity: PlayActivityBu
       return failed(`${file.name}: couldn't open this zip file`, warnings)
     }
     const inside = await readZip(zip, warnings, 0, { entries: MAX_ENTRIES, archives: MAX_NESTED_ZIPS }, activity)
-    if (inside.spotify.length === 0 && inside.apple.length === 0 && inside.failures.length === 0) {
+    if (inside.spotify.length === 0 && inside.apple.length === 0 && inside.youtube.length === 0 && inside.failures.length === 0) {
       warnings.push(`${file.name}: no streaming history files found inside`)
     }
     return inside
@@ -209,10 +218,15 @@ async function readFile(file: File, warnings: string[], activity: PlayActivityBu
       warnings.push(`${file.name}: skipped (video history isn't supported yet)`)
       return found
     }
-    return spotifyFile(file.name, await file.text(), warnings)
+    return jsonFile(file.name, await file.text(), warnings)
   }
 
   if (lower.endsWith('.csv')) return readLastfmFile(file, warnings, scrobbles)
+
+  if (isYoutubeHtmlHistory(file.name)) {
+    warnings.push(`${file.name}: skipped (this is YouTube history saved as HTML; in Google Takeout, set the history format to JSON and export again)`)
+    return found
+  }
 
   warnings.push(`${file.name}: skipped (not a .zip or .json file)`)
   return found
@@ -259,7 +273,7 @@ async function readZip(zip: JSZip, warnings: string[], depth: number, budget: Zi
   for (const e of Object.values(zip.files)) {
     if (budget.entries === 0) break
     if (e.dir) continue
-    const kind = isHistoryFileName(e.name) ? 'spotify' : appleFileKind(e.name)
+    const kind = isHistoryFileName(e.name) ? 'spotify' : isYoutubeHistoryPath(e.name) ? 'youtube' : appleFileKind(e.name)
     const archive = kind === null && depth < MAX_ZIP_DEPTH && isAppleArchiveName(e.name)
     if (kind === null && !archive) continue
     if (archive && budget.archives === 0) continue
@@ -271,7 +285,7 @@ async function readZip(zip: JSZip, warnings: string[], depth: number, budget: Zi
     const size = (e as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize
     const limit = kind === 'playActivity' ? PLAY_ACTIVITY_LIMITS.bytes : archive ? MAX_FILE_BYTES : MAX_ENTRY_BYTES
     if (typeof size === 'number' && size > limit) {
-      const skipped = failed(`${baseName(e.name)}: skipped (unusually large once unzipped)`, warnings, kind !== 'spotify')
+      const skipped = failed(`${baseName(e.name)}: skipped (unusually large once unzipped)`, warnings, kind !== 'spotify' && kind !== 'youtube')
       found.failures.push(...skipped.failures)
       found.appleSkipped ||= skipped.appleSkipped
       continue
@@ -285,6 +299,7 @@ async function readZip(zip: JSZip, warnings: string[], depth: number, budget: Zi
       const name = baseName(e.name)
       try {
         if (isHistoryFileName(e.name)) return spotifyFile(name, await e.async('string'), warnings)
+        if (isYoutubeHistoryPath(e.name)) return await jsonFile(name, await e.async('string'), warnings)
         const kind = appleFileKind(e.name)
         if (kind === 'playActivity') return await readPlayActivity(name, entryText(e), warnings, activity)
         if (kind) return { ...nothing(), apple: [{ kind, name, text: await e.async('string') }] }
@@ -302,7 +317,7 @@ async function readZip(zip: JSZip, warnings: string[], depth: number, budget: Zi
         // A bug or a failed import, not a bad entry: the page's own error reports it as it is
         if (err instanceof TypeError) throw err
         // The zip's already in memory, so the browser isn't what stopped this. The other entries are still good.
-        return failed(`${name}: couldn't be unzipped, so the zip may be damaged. Try downloading it again`, warnings, !isHistoryFileName(e.name))
+        return failed(`${name}: couldn't be unzipped, so the zip may be damaged. Try downloading it again`, warnings, !isHistoryFileName(e.name) && !isYoutubeHistoryPath(e.name))
       }
     }),
   )
@@ -310,6 +325,7 @@ async function readZip(zip: JSZip, warnings: string[], depth: number, budget: Zi
     spotify: results.flatMap((r) => r.spotify),
     apple: results.flatMap((r) => r.apple),
     lastfm: [],
+    youtube: results.flatMap((r) => r.youtube),
     appleSkipped: found.appleSkipped || results.some((r) => r.appleSkipped),
     failures: [...found.failures, ...results.flatMap((r) => r.failures)],
   }
@@ -387,6 +403,27 @@ export function entryText(entry: JSZip.JSZipObject): TextStream {
     })
 }
 
+/**
+ * A JSON file dropped by itself, or a Takeout history file: Spotify's history, or YouTube Music's.
+ * A Takeout activity list is told apart by its entries' fields, and only then is its parser downloaded.
+ */
+async function jsonFile(name: string, text: string, warnings: string[]): Promise<Found> {
+  let rows: unknown
+  try {
+    rows = JSON.parse(text)
+  } catch {
+    return failed(`${name}: isn't valid JSON`, warnings)
+  }
+  const first: unknown = Array.isArray(rows) ? rows[0] : null
+  if (typeof first === 'object' && first !== null && 'header' in first && 'time' in first) {
+    const { looksLikeYoutubeHistory, readYoutubeHistory } = await import('./youtube')
+    if (looksLikeYoutubeHistory(rows)) return { ...nothing(), youtube: [readYoutubeHistory(name, rows as unknown[])] }
+    warnings.push(`${name}: skipped (Google activity with no YouTube Music in it)`)
+    return nothing()
+  }
+  return { ...nothing(), spotify: [{ name, rows }] }
+}
+
 function spotifyFile(name: string, text: string, warnings: string[]): Found {
   try {
     return { ...nothing(), spotify: [{ name, rows: JSON.parse(text) }] }
@@ -439,7 +476,8 @@ function collect(parts: Record<DataSource, Part | null>, warnings: string[], fai
   let overlapRows = 0
 
   // Spotify first, so its plays win any tie exactly as they did before Apple Music was supported
-  for (const source of ['spotify', 'apple', 'lastfm'] as const) {
+  const overlapPlays: Play[] = []
+  for (const source of ['spotify', 'apple', 'youtube', 'lastfm'] as const) {
     const part = parts[source]
     if (!part) continue
     filesRead.push(...part.filesRead)
@@ -447,6 +485,7 @@ function collect(parts: Record<DataSource, Part | null>, warnings: string[], fai
     duplicateRows += part.duplicateRows
     unmatchedArtists += part.unmatchedArtists
     overlapRows += part.overlapRows ?? 0
+    if (part.overlap) overlapPlays.push(...part.overlap)
     let added = 0
     for (const play of part.plays) {
       // Same end time + item + duration means the same stream
@@ -459,13 +498,15 @@ function collect(parts: Record<DataSource, Part | null>, warnings: string[], fai
       plays.push(play)
       added++
     }
-    if (added > 0) sources.push(source)
+    // An app whose every play is on days a richer export covers still has a view of its own
+    if (added > 0 || (part.overlap?.length ?? 0) > 0) sources.push(source)
   }
 
   plays.sort((a, b) => a.endTime - b.endTime)
   return {
     plays,
     repeatScrobbles: parts.lastfm?.repeats ?? [],
+    overlapPlays: overlapPlays.sort((a, b) => a.endTime - b.endTime),
     filesRead,
     sources,
     skippedRows,

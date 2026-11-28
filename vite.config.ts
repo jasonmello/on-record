@@ -69,6 +69,7 @@ const PAGES: Record<string, [module: string, component: string]> = {
   'guides/spotify-extended-streaming-history/index.html': ['/src/components/Guide.tsx', 'SpotifyGuide'],
   'guides/apple-music-listening-history/index.html': ['/src/components/Guide.tsx', 'AppleGuide'],
   'guides/lastfm-scrobbles-csv/index.html': ['/src/components/Guide.tsx', 'LastfmGuide'],
+  'guides/youtube-music-history/index.html': ['/src/components/Guide.tsx', 'YoutubeMusicGuide'],
   '404.html': ['/src/components/Guide.tsx', 'NotFound'],
 }
 

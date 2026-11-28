@@ -102,6 +102,7 @@ describe('loading a Spotify export', () => {
     expect(plays[0]).toEqual({
       endTime: Date.parse('2023-05-01T10:00:00Z'),
       msPlayed: 200_000,
+      source: 'spotify',
       kind: 'track',
       title: 'A',
       artist: 'Artist',

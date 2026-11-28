@@ -2,7 +2,8 @@ import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { HourSlot, Records, Take } from '../data/insights'
 import { smallPrint } from '../data/smallPrint'
 import type { FunStats, Ranked, Summary, WearOut } from '../data/stats'
-import { formatDate, formatDuration, formatHour, formatNumber, formatPercent, formatTime } from '../lib/format'
+import { formatDate, formatDuration, formatHour, formatNumber, formatPercent, formatTime, sourceName } from '../lib/format'
+import type { DataSource } from '../types'
 import { InCards } from '../lib/stage'
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   rec: Records
   summary: Summary
   devices: Ranked[]
+  /** Listening per app, most first */
+  apps: (Ranked & { source: DataSource })[]
   topArtists: Ranked[]
   hours: HourSlot[]
   /** How songs wear out, for the phone card's small print */
@@ -25,7 +28,7 @@ interface Props {
  * in small print, and your habits as a guessing game, so you find out how
  * well you know them before the number shows up.
  */
-export function LinerNotes({ takes, fun, rec, summary, devices, topArtists, hours, wear, period, isAllTime }: Props) {
+export function LinerNotes({ takes, fun, rec, summary, devices, apps, topArtists, hours, wear, period, isAllTime }: Props) {
   const inCards = useContext(InCards)
   // A phone's card has room for a few lines, not the whole sleeve, so it keeps the ones you couldn't have guessed
   if (inCards) return <SmallPrint fun={fun} rec={rec} wear={wear} isAllTime={isAllTime} />
@@ -39,7 +42,7 @@ export function LinerNotes({ takes, fun, rec, summary, devices, topArtists, hour
           <span>Liner notes</span>
         </header>
         <Headline takes={takes} />
-        <Credits fun={fun} rec={rec} summary={summary} devices={devices} topArtists={topArtists} hours={hours} isAllTime={isAllTime} />
+        <Credits fun={fun} rec={rec} summary={summary} devices={devices} apps={apps} topArtists={topArtists} hours={hours} isAllTime={isAllTime} />
       </article>
       <Habits summary={summary} />
     </div>
@@ -90,12 +93,13 @@ interface CreditsProps {
   rec: Records
   summary: Summary
   devices: Ranked[]
+  apps: (Ranked & { source: DataSource })[]
   topArtists: Ranked[]
   hours: HourSlot[]
   isAllTime: boolean
 }
 
-function Credits({ fun, rec, summary, devices, topArtists, hours, isAllTime }: CreditsProps) {
+function Credits({ fun, rec, summary, devices, apps, topArtists, hours, isAllTime }: CreditsProps) {
   const credits: { label: string; value: string }[] = []
 
   const featuring = topArtists.slice(0, 5).map((a) => a.label)
@@ -103,6 +107,12 @@ function Credits({ fun, rec, summary, devices, topArtists, hours, isAllTime }: C
     credits.push({ label: 'Top artists', value: listOf(featuring) })
     const others = summary.artists - featuring.length
     if (others > 0) credits.push({ label: 'Other artists', value: formatNumber(others) })
+  }
+
+  // Only worth a line with more than one app on the page
+  if (apps.length > 1) {
+    const total = Math.max(summary.totalMs, 1)
+    credits.push({ label: 'Apps', value: apps.map((a) => `${sourceName(a.source)} ${formatPercent(a.ms / total)}`).join(', ') })
   }
 
   if (devices.length) {

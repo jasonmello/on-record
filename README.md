@@ -26,6 +26,11 @@ Everything runs entirely in your browser. There are no servers, and your data is
 2. Wait for the email link (usually takes a few days).
 3. Download all parts and drop them (or the `.zip` files) onto the site.
 
+**YouTube Music** *(Beta)*
+1. Go to [takeout.google.com](https://takeout.google.com/), choose **Deselect all** and tick **YouTube and YouTube Music**.
+2. Under **Multiple formats**, set **history** to **JSON**, and under **All YouTube data included** keep only **history**.
+3. Drop the `.zip` (or the `watch-history.json` inside it) onto the site. Hours are estimated, since YouTube Music records only what started and when.
+
 **Last.fm** *(Beta)*
 1. Save your scrobbles as a `.csv` with [lastfm-to-csv](https://benjaminbenben.com/lastfm-to-csv/).
 2. Drop the file onto the site by itself.
@@ -41,6 +46,7 @@ src/
 │   ├── load.ts    # Archive unpacker, format detection, and stream validation
 │   ├── apple.ts   # Apple Music reconciliation (track heuristics, split-joins)
 │   ├── lastfm.ts  # Last.fm scrobble exports (format check, estimated durations)
+│   ├── youtube.ts # YouTube Music history from Google Takeout (music only, estimated durations)
 │   └── stats.ts   # Metric aggregation (streaks, listening curves, ranks)
 ├── viz/           # Canvas renderers, vinyl drawing math, and poster generators
 │   ├── record.ts  # Vinyl groove projection and tonearm kinematics
@@ -64,4 +70,4 @@ npm run build     # Type-check and build to dist/
 
 Distributed under the [MIT License](LICENSE). Bundled typefaces (*Bricolage Grotesque*, *Instrument Serif*, *JetBrains Mono*) are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
 
-*My Listening Record is an independent project and is not affiliated with, endorsed by, or sponsored by Spotify AB, Apple Inc. or Last.fm Ltd.*
+*My Listening Record is an independent project and is not affiliated with, endorsed by, or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.*

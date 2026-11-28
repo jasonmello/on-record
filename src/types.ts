@@ -33,14 +33,17 @@ export interface RawStreamRecord {
 export type PlayKind = 'track' | 'episode' | 'audiobook'
 
 /** The service an export came from */
-export type DataSource = 'spotify' | 'apple' | 'lastfm'
+export type DataSource = 'spotify' | 'apple' | 'youtube' | 'lastfm'
 
 /**
  * A cleaned-up stream. Every chart works from Play[], whichever service it came from.
- * Apple Music listens are converted into the same shape in data/apple.ts, and Last.fm
- * scrobbles in data/lastfm.ts, where msPlayed is an estimate.
+ * Apple Music listens are converted into the same shape in data/apple.ts, Last.fm
+ * scrobbles in data/lastfm.ts and YouTube Music history in data/youtube.ts, where msPlayed
+ * is an estimate.
  */
 export interface Play {
+  /** The service this play came from, for the app picker and the per-app table */
+  source: DataSource
   /**
    * When playback stopped, as epoch ms. Spotify's `ts` is the end time, not the start.
    * startDate() takes msPlayed off this to find the start, so Apple Music listens use
@@ -74,6 +77,11 @@ export interface LoadResult {
   plays: Play[]
   /** Last.fm scrobbles of a song already in `plays` for that same minute, added only by Show all scrobbles */
   repeatScrobbles: Play[]
+  /**
+   * Last.fm and YouTube Music plays left out of `plays` because a Spotify or Apple Music export covers
+   * those days. The view of one app on its own adds them back, so it shows everything that app recorded.
+   */
+  overlapPlays: Play[]
   /** Names of the files the plays came from */
   filesRead: string[]
   /** Which services the plays came from, in a fixed order (Spotify first) */
@@ -82,7 +90,7 @@ export interface LoadResult {
   skippedRows: number
   /** Rows seen more than once, e.g. the same file dropped twice */
   duplicateRows: number
-  /** Last.fm scrobbles left out because a Spotify or Apple Music export covers those days */
+  /** Last.fm scrobbles and YouTube Music plays left out because a Spotify or Apple Music export covers those days */
   overlapRows: number
   /** The skipped rows that are Last.fm scrobbles with no real time (listed as 1 Jan 1970) */
   undatedRows: number

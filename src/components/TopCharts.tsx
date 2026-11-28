@@ -36,10 +36,14 @@ interface Props {
    */
   hidden: ReadonlySet<string>
   onManage: () => void
+  /** The artist the page shows on their own, or null */
+  only: string | null
+  /** Shows one artist on their own across the whole page */
+  onOnly: (artist: string) => void
 }
 
 /** "The Charts": your top artists, songs, albums and podcasts, with a podium for the top 3 */
-export function TopCharts({ plays, onHide, hidden, onManage }: Props) {
+export function TopCharts({ plays, onHide, hidden, onManage, only, onOnly }: Props) {
   // A phone's card shows the podium and as many rows as fit; the full list opens on top when you ask for it
   const card = useContext(InCards)
   const [category, setCategory] = useState<Category>('artist')
@@ -67,11 +71,18 @@ export function TopCharts({ plays, onHide, hidden, onManage }: Props) {
   const secondary = rankBy === 'time' ? (r: Ranked) => formatPlays(r.plays) : (r: Ranked) => formatDuration(r.ms)
   const max = Math.max(...items.map(value), 1)
   const canHide = active === 'artist'
+  // With one artist on their own there's nothing to hide or narrow to; the bar above clears it
   const hideButton = (name: string) =>
-    canHide && (
-      <button type="button" className="chart-hide" aria-label={`Hide ${name} everywhere`} title="Hide everywhere" onClick={() => setRefused(onHide(name) ? null : { name, hidden })}>
-        Hide
-      </button>
+    canHide &&
+    only === null && (
+      <>
+        <button type="button" className="chart-hide" aria-label={`Show only ${name} on every chart`} title="Only this artist" onClick={() => onOnly(name)}>
+          Only
+        </button>
+        <button type="button" className="chart-hide" aria-label={`Hide ${name} everywhere`} title="Hide everywhere" onClick={() => setRefused(onHide(name) ? null : { name, hidden })}>
+          Hide
+        </button>
+      </>
     )
 
   const refusal = refused?.hidden === hidden && (
