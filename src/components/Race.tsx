@@ -1,6 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Bins, RaceData } from '../data/insights'
 import { formatDate, formatHours, formatMonthShort } from '../lib/format'
+import { intl, intlLocale, isPt, tr } from '../lib/i18n'
 import { prefersReducedMotion, useSeen, useSize, useWidth } from '../lib/hooks'
 import { colorFor } from '../lib/palette'
 import { InCards, Offstage } from '../lib/stage'
@@ -17,6 +18,13 @@ import { RaceExport } from './RaceExport'
 const TOP = 10
 /** On a phone's card the rows share out the height there is, within these bounds */
 const CARD_ROW = { min: 26, max: 46 }
+
+/** "Mar 4": the year is shown on its own beside it */
+function dayAndMonth(date: Date): string {
+  // Portuguese dates ("4 de mar. de 2024") don't end in ", 2024", so they get their own day and month
+  if (isPt()) return intl('raceDay', () => new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' })).format(date)
+  return formatDate(date).replace(/,? \d{4}$/, '')
+}
 
 interface Props {
   bins: Bins
@@ -154,9 +162,9 @@ export function Race({ bins, race, colors }: Props) {
             )
           })}
           <div className="race__date">
-            <span>{bins.size === 'month' ? formatMonthShort(date.getMonth()) : formatDate(date).replace(/,? \d{4}$/, '')}</span>
+            <span>{bins.size === 'month' ? formatMonthShort(date.getMonth()) : dayAndMonth(date)}</span>
             <b>{date.getFullYear()}</b>
-            <small>{formatHours(total)} by now</small>
+            <small>{tr(`${formatHours(total)} by now`, `${formatHours(total)} até aqui`)}</small>
           </div>
         </div>
       </div>
@@ -173,7 +181,7 @@ export function Race({ bins, race, colors }: Props) {
         <button
           type="button"
           className="round-button"
-          aria-label={playing ? 'Pause' : t >= frames - 1 ? 'Replay' : 'Play'}
+          aria-label={playing ? tr('Pause', 'Pausar') : t >= frames - 1 ? tr('Replay', 'Ver de novo') : tr('Play', 'Tocar')}
           onClick={() => {
             if (!playing && tRef.current >= frames - 1) {
               tRef.current = 0
@@ -208,7 +216,7 @@ export function Race({ bins, race, colors }: Props) {
           max={frames - 1}
           step={0.01}
           value={t}
-          aria-label="Race position"
+          aria-label={tr('Race position', 'Posição da corrida')}
           onChange={(e) => {
             setChoice(false)
             tRef.current = Number(e.target.value)

@@ -1,5 +1,7 @@
 import type { Bins, RaceData } from '../data/insights'
 import { formatDate, formatHours, formatMonthShort } from '../lib/format'
+import { plural, tr } from '../lib/i18n'
+import { SITE_HOST } from '../lib/pages'
 import { colorFor } from '../lib/palette'
 import { clip, fit } from './posterShared'
 import { DISPLAY } from './record'
@@ -103,7 +105,7 @@ export function makeRaceFilm({ bins, race, colors, covers }: RaceScene): RaceFil
     ctx.textAlign = 'left'
     ctx.fillStyle = soft
     ctx.font = font(500, 3.8 * u)
-    ctx.fillText('Hours per artist, as they added up', pad, 24 * u)
+    ctx.fillText(tr('Hours per artist, as they added up', 'Horas por artista, somando'), pad, 24 * u)
     const date = new Date(bins.starts[f0] ?? bins.starts[0])
     const when = bins.size === 'month' ? `${formatMonthShort(date.getMonth())} ${date.getFullYear()}` : formatDate(date)
     ctx.fillStyle = ink
@@ -112,7 +114,7 @@ export function makeRaceFilm({ bins, race, colors, covers }: RaceScene): RaceFil
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
     ctx.fillStyle = soft
     ctx.font = font(500, 3.8 * u)
-    ctx.fillText(`${formatHours(total)} so far`, pad, 43 * u)
+    ctx.fillText(tr(`${formatHours(total)} so far`, `${formatHours(total)} até aqui`), pad, 43 * u)
 
     // The board
     const top = 51 * u
@@ -193,7 +195,10 @@ export function makeRaceFilm({ bins, race, colors, covers }: RaceScene): RaceFil
       ctx.textAlign = 'left'
       ctx.fillStyle = ink
       ctx.font = font(700, 4.6 * u)
-      const line = firstYear === lastYear ? `won my ${firstYear}.` : `leads after ${years} year${years === 1 ? '' : 's'}.`
+      const line =
+        firstYear === lastYear
+          ? tr(`won my ${firstYear}.`, `ganhou meu ${firstYear}.`)
+          : tr(`leads after ${years} year${years === 1 ? '' : 's'}.`, `lidera depois de ${plural(years, 'year', 'years', 'ano', 'anos')}.`)
       const lineW = ctx.measureText(` ${line}`).width
       const who = clip(ctx, winner, W - 2 * pad - lineW)
       ctx.fillText(`${who} ${line}`, pad, top + RACE_TOP * rowH + 8 * u)
@@ -205,7 +210,7 @@ export function makeRaceFilm({ bins, race, colors, covers }: RaceScene): RaceFil
     ctx.textBaseline = 'alphabetic'
     ctx.fillStyle = 'rgba(244, 241, 234, 0.34)'
     ctx.font = font(600, 2.6 * u)
-    ctx.fillText('mylisteningrecord', W / 2, H - 6 * u)
+    ctx.fillText(SITE_HOST, W / 2, H - 6 * u)
     ctx.restore()
   }
 
@@ -232,13 +237,13 @@ export function raceVideoMode(): 'encode' | 'record' | null {
 /** Renders the whole race to a video file. Throws an AbortError if `signal` fires. */
 export async function makeRaceVideo(scene: RaceScene, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<File> {
   const mode = raceVideoMode()
-  if (!mode) throw new Error('This browser can’t make video.')
+  if (!mode) throw new Error(tr('This browser can’t make video.', 'Este navegador não consegue fazer vídeo.'))
   await Promise.all([document.fonts.load(`800 40px ${DISPLAY}`), document.fonts.load(`500 40px ${DISPLAY}`)]).catch(() => {})
   const canvas = document.createElement('canvas')
   canvas.width = RACE_VIDEO.width
   canvas.height = RACE_VIDEO.height
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('No canvas.')
+  if (!ctx) throw new Error(tr('No canvas.', 'Sem canvas.'))
   const film = makeRaceFilm(scene)
   try {
     const { blob, type } = mode === 'encode' ? await encode(canvas, ctx, film, onProgress, signal) : await record(canvas, ctx, film, onProgress, signal)
@@ -255,7 +260,7 @@ async function encode(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, 
   const mb = await import('mediabunny')
   const { width: W, height: H, fps } = RACE_VIDEO
   const codec = await mb.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1', 'vp8'], { width: W, height: H })
-  if (!codec) throw new Error('This browser can’t encode video.')
+  if (!codec) throw new Error(tr('This browser can’t encode video.', 'Este navegador não consegue gerar vídeo.'))
   // Instagram wants MP4; a browser without H.264 or HEVC encoding gets WebM instead
   const mp4 = codec === 'avc' || codec === 'hevc'
 

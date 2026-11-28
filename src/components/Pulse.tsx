@@ -3,6 +3,7 @@ import { useCallback, useContext, useMemo, useRef, useState, type MouseEvent } f
 import { artistSeries, type Bins } from '../data/insights'
 import { peakBin } from '../data/pulse'
 import { formatDate, formatDuration, formatMonthYearShort } from '../lib/format'
+import { isPt, tr } from '../lib/i18n'
 import { usePageScroll, useSize, useWidth } from '../lib/hooks'
 import { leaveUnlessTouch } from '../lib/pointer'
 import { colorFor } from '../lib/palette'
@@ -133,8 +134,9 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
   if (shown) order.push(...order.splice(shown.row, 1))
   const first = artists[0]
   const newest = artists[artists.length - 1]
-  const binLabel = (i: number) => (bins.size === 'month' ? formatMonthYearShort(bins.starts[i]) : `Week of ${formatDate(bins.starts[i])}`)
-  const found = (artist: string) => (firstHeard.has(artist) ? ` in ${formatMonthYearShort(firstHeard.get(artist)!)}` : '')
+  const binLabel = (i: number) =>
+    bins.size === 'month' ? formatMonthYearShort(bins.starts[i]) : tr(`Week of ${formatDate(bins.starts[i])}`, `Semana de ${formatDate(bins.starts[i])}`)
+  const found = (artist: string) => (firstHeard.has(artist) ? tr(` in ${formatMonthYearShort(firstHeard.get(artist)!)}`, ` em ${formatMonthYearShort(firstHeard.get(artist)!)}`) : '')
 
   function onClick(e: MouseEvent<SVGSVGElement>) {
     const at = locate(e)
@@ -153,7 +155,10 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
       width={width}
       height={height}
       role="img"
-      aria-label={`Ridgeline of your top ${artists.length} artists over time, in the order you first heard them`}
+      aria-label={tr(
+        `Ridgeline of your top ${artists.length} artists over time, in the order you first heard them`,
+        `Linhas dos seus ${artists.length} artistas mais ouvidos ao longo do tempo, na ordem em que você os conheceu`,
+      )}
       onPointerMove={card ? undefined : onMove}
       onPointerDown={card ? undefined : onMove}
       onPointerLeave={card ? undefined : leaveUnlessTouch(clearHover)}
@@ -211,10 +216,10 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
       {!narrow && (
         <>
           <text x={left - 14} y={14} textAnchor="end" className="axis-title">
-            Artist
+            {tr('Artist', 'Artista')}
           </text>
           <text x={width - right + 14} y={14} className="axis-title">
-            First heard
+            {tr('First heard', 'Primeira vez')}
           </text>
         </>
       )}
@@ -229,13 +234,13 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
 
   const stepper = (p: { row: number; i: number }, icons: boolean) => (
     <>
-      <button type="button" className="pulse__step" aria-label="Previous artist" disabled={p.row === 0} onClick={() => pinAt(p.row - 1, p.i)}>
+      <button type="button" className="pulse__step" aria-label={tr('Previous artist', 'Artista anterior')} disabled={p.row === 0} onClick={() => pinAt(p.row - 1, p.i)}>
         {icons ? <Chevron up /> : '↑'}
       </button>
       <button
         type="button"
         className="pulse__step"
-        aria-label="Next artist"
+        aria-label={tr('Next artist', 'Próximo artista')}
         disabled={p.row === artists.length - 1}
         onClick={() => pinAt(p.row + 1, p.i)}
       >
@@ -248,7 +253,7 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
         max={n - 1}
         step={1}
         value={p.i}
-        aria-label={`Move through time for ${artists[p.row]}`}
+        aria-label={tr(`Move through time for ${artists[p.row]}`, `Percorrer o tempo de ${artists[p.row]}`)}
         onChange={(e) => pinAt(p.row, Number(e.target.value))}
         style={{ ['--progress' as string]: `${(p.i / Math.max(n - 1, 1)) * 100}%` }}
       />
@@ -269,7 +274,7 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
             <div className="pulse__pick" style={{ ['--c' as string]: colorFor(colors, artist) }}>
               <p className="pulse__readout">
                 <em>{artist}</em>
-                {peak >= 0 && <span className="pulse__peak">Peak {binLabel(peak).replace(/^Week/, 'week')}</span>}
+                {peak >= 0 && <span className="pulse__peak">{tr(`Peak ${binLabel(peak).replace(/^Week/, 'week')}`, `Auge: ${binLabel(peak).replace(/^Semana/, 'semana')}`)}</span>}
               </p>
               <div className="pulse__scrub" data-drag>
                 {stepper(pinned, true)}
@@ -281,7 +286,15 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
             </div>
           ) : (
             <p className="pulse__lead">
-              Top to bottom: the order you found them, <em>{first}</em> first.
+              {isPt() ? (
+                <>
+                  De cima para baixo: a ordem em que você os conheceu, <em>{first}</em> primeiro.
+                </>
+              ) : (
+                <>
+                  Top to bottom: the order you found them, <em>{first}</em> first.
+                </>
+              )}
             </p>
           )}
         </div>
@@ -293,20 +306,31 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
     <div className={shown ? 'pulse has-focus' : 'pulse'} ref={ref}>
       <ReadingGuide
         takeaway={
-          <>
-            Top to bottom is the order you found them: <em>{first}</em>
-            {found(first)}, down to <em>{newest}</em>
-            {found(newest)}.
-          </>
+          isPt() ? (
+            <>
+              De cima para baixo, a ordem em que você os conheceu: <em>{first}</em>
+              {found(first)}, até <em>{newest}</em>
+              {found(newest)}.
+            </>
+          ) : (
+            <>
+              Top to bottom is the order you found them: <em>{first}</em>
+              {found(first)}, down to <em>{newest}</em>
+              {found(newest)}.
+            </>
+          )
         }
         items={[
           {
             glyph: <path d="M1 14H9C12 14 13 2 16 2S20 14 23 14H27" fill="none" stroke={colorFor(colors, first)} strokeWidth={1.8} />,
-            text: `One line per artist, peaking at their biggest ${bins.size === 'month' ? 'month' : 'week'}`,
+            text:
+              bins.size === 'month'
+                ? tr('One line per artist, peaking at their biggest month', 'Uma linha por artista, no auge no mês em que você mais ouviu')
+                : tr('One line per artist, peaking at their biggest week', 'Uma linha por artista, no auge na semana em que você mais ouviu'),
           },
           {
             glyph: <line x1={1} x2={27} y1={10} y2={10} stroke="currentColor" strokeWidth={1.8} />,
-            text: 'Flat: not listening yet, or anymore',
+            text: tr('Flat: not listening yet, or anymore', 'Reta: você ainda não ouvia, ou já parou'),
           },
         ]}
       />
@@ -327,14 +351,17 @@ export function Pulse({ bins, totals, artists, firstHeard, colors, onPoster }: P
       <div className="pulse__foot">
         <span className="muted">
           {pinned
-            ? `Drag the slider to move through time, arrows to change artist. ${narrow ? 'Tap' : 'Click'} the line again to let go.`
+            ? tr(
+                `Drag the slider to move through time, arrows to change artist. ${narrow ? 'Tap' : 'Click'} the line again to let go.`,
+                `Arraste o controle para percorrer o tempo e use as setas para trocar de artista. ${narrow ? 'Toque' : 'Clique'} na linha de novo para soltar.`,
+              )
             : narrow
-              ? 'Tap a line for its hours.'
-              : 'Hover a line for its hours, click to keep it.'}
+              ? tr('Tap a line for its hours.', 'Toque numa linha para ver as horas.')
+              : tr('Hover a line for its hours, click to keep it.', 'Passe o mouse numa linha para ver as horas e clique para fixar.')}
         </span>
         {onPoster && (
           <button type="button" className="button button--ghost button--small" onClick={onPoster}>
-            Make it a poster →
+            {tr('Make it a poster →', 'Fazer pôster →')}
           </button>
         )}
       </div>

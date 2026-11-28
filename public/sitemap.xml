@@ -1,23 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://mylisteningrecord.com/</loc>
+    <loc>https://my-listening-record.pages.dev/</loc>
     <lastmod>2026-10-28</lastmod>
   </url>
   <url>
-    <loc>https://mylisteningrecord.com/guides/spotify-extended-streaming-history/</loc>
+    <loc>https://my-listening-record.pages.dev/guides/spotify-extended-streaming-history/</loc>
     <lastmod>2026-10-28</lastmod>
   </url>
   <url>
-    <loc>https://mylisteningrecord.com/guides/apple-music-listening-history/</loc>
+    <loc>https://my-listening-record.pages.dev/guides/apple-music-listening-history/</loc>
     <lastmod>2026-10-28</lastmod>
   </url>
   <url>
-    <loc>https://mylisteningrecord.com/guides/lastfm-scrobbles-csv/</loc>
+    <loc>https://my-listening-record.pages.dev/guides/lastfm-scrobbles-csv/</loc>
     <lastmod>2026-11-06</lastmod>
   </url>
   <url>
-    <loc>https://mylisteningrecord.com/guides/youtube-music-history/</loc>
+    <loc>https://my-listening-record.pages.dev/guides/youtube-music-history/</loc>
+    <lastmod>2026-11-28</lastmod>
+  </url>
+  <url>
+    <loc>https://my-listening-record.pages.dev/guides/get-your-data/</loc>
+    <lastmod>2026-11-28</lastmod>
+  </url>
+  <url>
+    <loc>https://my-listening-record.pages.dev/pt/como-baixar-seus-dados/</loc>
+    <lastmod>2026-11-28</lastmod>
+  </url>
+  <url>
+    <loc>https://my-listening-record.pages.dev/pt/guias/historico-estendido-spotify/</loc>
+    <lastmod>2026-11-28</lastmod>
+  </url>
+  <url>
+    <loc>https://my-listening-record.pages.dev/pt/guias/historico-apple-music/</loc>
+    <lastmod>2026-11-28</lastmod>
+  </url>
+  <url>
+    <loc>https://my-listening-record.pages.dev/pt/guias/historico-youtube-music/</loc>
+    <lastmod>2026-11-28</lastmod>
+  </url>
+  <url>
+    <loc>https://my-listening-record.pages.dev/pt/guias/scrobbles-lastfm-csv/</loc>
     <lastmod>2026-11-28</lastmod>
   </url>
 </urlset>

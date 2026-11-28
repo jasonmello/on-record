@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { appsByPeriod } from '../data/stats'
 import { formatDuration, formatMonthYear, formatNumber, isEstimated, sourceName } from '../lib/format'
+import { tr } from '../lib/i18n'
 import type { DataSource, Play } from '../types'
 
 interface Props {
@@ -22,22 +23,25 @@ export function AppTable({ plays, sources, by }: Props) {
   const split = columns.length > 1
   const label = (key: number) => (by === 'year' ? String(key) : formatMonthYear(new Date(Math.floor(key / 12), key % 12, 1)))
   const cell = (ms: number | undefined, count: number | undefined) =>
-    ms === undefined ? '–' : `${formatDuration(ms)}, ${formatNumber(count ?? 0)} plays`
+    ms === undefined ? '–' : `${formatDuration(ms)}, ${formatNumber(count ?? 0)} ${tr('plays', 'reproduções')}`
 
   return (
     <table>
-      <caption className="sr-only">Listening per {by}{split ? ', by app' : ''}</caption>
+      <caption className="sr-only">
+        {tr(`Listening per ${by}`, by === 'year' ? 'Audições por ano' : 'Audições por mês')}
+        {split ? tr(', by app', ', por app') : ''}
+      </caption>
       <thead>
         <tr>
-          <th>{by === 'year' ? 'Year' : 'Month'}</th>
+          <th>{by === 'year' ? tr('Year', 'Ano') : tr('Month', 'Mês')}</th>
           {split &&
             columns.map((s) => (
               <th key={s} className="num">
                 {sourceName(s)}
-                {isEstimated(s) ? ' (est.)' : ''}
+                {isEstimated(s) ? tr(' (est.)', ' (estim.)') : ''}
               </th>
             ))}
-          <th className="num">Total</th>
+          <th className="num">{tr('Total', 'Total')}</th>
         </tr>
       </thead>
       <tbody>

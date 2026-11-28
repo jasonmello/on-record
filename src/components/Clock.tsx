@@ -1,7 +1,8 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { DAY_START, WINDOWS, dayNight, daypartLeans, formatTimes, leanSentence, strongestLean, type DaypartLean } from '../data/dayparts'
 import type { Daypart, HourSlot } from '../data/insights'
-import { formatDuration, formatHour, formatPercent } from '../lib/format'
+import { formatDuration, formatHour, formatPercent, ptHourArticle } from '../lib/format'
+import { intl, intlLocale, isPt, tr } from '../lib/i18n'
 import { useMediaQuery, useSize } from '../lib/hooks'
 import { HEAT, SERIES } from '../lib/palette'
 import { isHover, leaveUnlessTouch } from '../lib/pointer'
@@ -21,6 +22,21 @@ const INNER = 72
 const OUTER = 190
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DAY_NAMES = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
+
+/** A Monday-first weekday from Intl, for Portuguese. January 1, 2024 was a Monday */
+const ptWeekday = (d: number, width: 'short' | 'long') =>
+  intl(`weekday-${width}`, () => new Intl.DateTimeFormat(intlLocale(), { weekday: width })).format(new Date(2024, 0, 1 + d))
+
+/** "Mon", or "seg" in Portuguese */
+const dayShort = (d: number) => (isPt() ? ptWeekday(d, 'short').replace('.', '') : DAYS[d])
+
+/** "Mondays", or "segundas" in Portuguese ("segunda-feira" without its "-feira", made plural) */
+const dayPlural = (d: number) => (isPt() ? `${ptWeekday(d, 'long').replace(/-feira$/, '')}s` : DAY_NAMES[d])
+
+/** "nas segundas", but "nos sábados" and "nos domingos" */
+const ptOn = (d: number) => `${d >= 5 ? 'nos' : 'nas'} ${dayPlural(d)}`
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const PHONE = '(max-width: 640px)'
 const STEP = (Math.PI * 2) / 24
 
@@ -98,17 +114,23 @@ function ClockPage({ hours, parts, grid }: Omit<Props, 'plays'>) {
   const night = hours.filter((h) => h.hour >= 18 || h.hour < 6).reduce((s, h) => s + h.ms, 0) / total
 
   const caption = shown.top ? (
-    <>
-      Around {formatHour(shown.hour)}, you play <strong>{shown.top}</strong> most.
-    </>
+    isPt() ? (
+      <>
+        Por volta {ptHourArticle(shown.hour).of} {formatHour(shown.hour)}, você ouve mais <strong>{shown.top}</strong>.
+      </>
+    ) : (
+      <>
+        Around {formatHour(shown.hour)}, you play <strong>{shown.top}</strong> most.
+      </>
+    )
   ) : (
-    'Nothing at this hour.'
+    tr('Nothing at this hour.', 'Nada nesse horário.')
   )
 
   return (
     <div className="clock">
       <div className="clock__dial">
-        <svg viewBox="0 0 460 460" role="img" aria-label={`Listening by hour of day. Peak: ${formatHour(peak.hour)}.`}>
+        <svg viewBox="0 0 460 460" role="img" aria-label={tr(`Listening by hour of day. Peak: ${formatHour(peak.hour)}.`, `Audição por hora do dia. Pico: ${formatHour(peak.hour)}.`)}>
           <defs>
             <radialGradient id="clock-fill" cx={C} cy={C} r={OUTER} gradientUnits="userSpaceOnUse">
               <stop offset={INNER / OUTER} stopColor={SERIES[0]} stopOpacity="0.35" />
@@ -177,7 +199,7 @@ function ClockPage({ hours, parts, grid }: Omit<Props, 'plays'>) {
 
           <g className="clock__center" aria-live="polite">
             <text x={C} y={C - 20} textAnchor="middle" className="clock__center-label">
-              {active === null ? 'Peak hour' : picked !== null ? 'Selected' : 'At'}
+              {active === null ? tr('Peak hour', 'Horário de pico') : picked !== null ? tr('Selected', 'Escolhido') : tr('At', 'Às')}
             </text>
             <text x={C} y={C + 12} textAnchor="middle" className="clock__center-value">
               {formatHour(shown.hour)}
@@ -188,7 +210,13 @@ function ClockPage({ hours, parts, grid }: Omit<Props, 'plays'>) {
           </g>
         </svg>
         <p className="clock__caption">
-          {caption} <span className="muted">{formatPercent(night)} of your listening happens between 6 PM and 6 AM.</span>
+          {caption}{' '}
+          <span className="muted">
+            {tr(
+              `${formatPercent(night)} of your listening happens between ${formatHour(18)} and ${formatHour(6)}.`,
+              `${formatPercent(night)} do que você ouve fica entre ${formatHour(18)} e ${formatHour(6)}.`,
+            )}
+          </span>
         </p>
       </div>
 
@@ -201,7 +229,7 @@ function ClockPage({ hours, parts, grid }: Omit<Props, 'plays'>) {
                 <span className="daypart__label">
                   {p.label} <span className="muted">{p.hours}</span>
                 </span>
-                <strong className="daypart__artist">{p.artist ?? 'Nobody yet'}</strong>
+                <strong className="daypart__artist">{p.artist ?? tr('Nobody yet', 'Ninguém ainda')}</strong>
                 {p.artist && <span className="daypart__time">{formatDuration(p.ms)}</span>}
               </div>
             </li>
@@ -243,8 +271,14 @@ function emphasize(text: string, name: string | null): ReactNode {
 
 /** The top artist at an hour is only the most played, not most of it, so the copy says "more than anyone" */
 function hourLine(slot: HourSlot): { text: string; name: string | null } {
-  if (!slot.ms) return { text: `Nothing at ${formatHour(slot.hour)}.`, name: null }
-  return { text: `At ${formatHour(slot.hour)}: ${formatDuration(slot.ms)}, ${slot.top} more than anyone.`, name: slot.top }
+  if (!slot.ms) return { text: tr(`Nothing at ${formatHour(slot.hour)}.`, `Nada às ${formatHour(slot.hour)}.`), name: null }
+  return {
+    text: tr(
+      `At ${formatHour(slot.hour)}: ${formatDuration(slot.ms)}, ${slot.top} more than anyone.`,
+      `${ptHourArticle(slot.hour).at === 'à' ? 'À' : 'Às'} ${formatHour(slot.hour)}: ${formatDuration(slot.ms)}, ${slot.top} mais que qualquer outro.`,
+    ),
+    name: slot.top,
+  }
 }
 
 function ClockCard({ hours, grid, plays }: { hours: HourSlot[]; grid: number[][]; plays: Play[] }) {
@@ -259,10 +293,26 @@ function ClockCard({ hours, grid, plays }: { hours: HourSlot[]; grid: number[][]
   if (focus?.kind === 'hour') line = hourLine(hours[focus.hour])
   else if (focus?.kind === 'cell') {
     const ms = grid[focus.d][focus.h]
-    line = { text: ms ? `${DAY_NAMES[focus.d]} at ${formatHour(focus.h)}: ${formatDuration(ms)}.` : `Nothing on ${DAY_NAMES[focus.d]} at ${formatHour(focus.h)}.`, name: null }
+    const days = dayPlural(focus.d)
+    const at = formatHour(focus.h)
+    line = {
+      text: ms
+        ? tr(`${days} at ${at}: ${formatDuration(ms)}.`, `${capitalize(days)} às ${at}: ${formatDuration(ms)}.`)
+        : tr(`Nothing on ${days} at ${at}.`, `Nada ${ptOn(focus.d)} às ${at}.`),
+      name: null,
+    }
   } else if (focus?.kind === 'part') line = { text: leanSentence(leans[focus.i]), name: leans[focus.i].artist }
   else if (lead) line = { text: leanSentence(lead), name: lead.artist }
-  else line = peak.ms ? { text: `You listen most around ${formatHour(peak.hour)}, and play ${peak.top} most then.`, name: peak.top } : { text: 'Nothing here yet.', name: null }
+  else
+    line = peak.ms
+      ? {
+          text: tr(
+            `You listen most around ${formatHour(peak.hour)}, and play ${peak.top} most then.`,
+            `Você ouve mais por volta das ${formatHour(peak.hour)}, e nessa hora toca mais ${peak.top}.`,
+          ),
+          name: peak.top,
+        }
+      : { text: tr('Nothing here yet.', 'Nada aqui ainda.'), name: null }
 
   return (
     <div className="clockcard" style={SKY}>
@@ -388,7 +438,7 @@ function Dial({ hours, split, hour, part, valueText, onHour }: DialProps) {
       data-drag=""
       role="slider"
       tabIndex={0}
-      aria-label="Hour of the day"
+      aria-label={tr('Hour of the day', 'Hora do dia')}
       aria-valuemin={0}
       aria-valuemax={23}
       aria-valuenow={hour ?? undefined}
@@ -421,23 +471,23 @@ function Dial({ hours, split, hour, part, valueText, onHour }: DialProps) {
         })}
 
         <text x={cx} y={cy - R - 7} textAnchor="middle" className="clockcard__hour">
-          12am
+          {shortHour(0)}
         </text>
         <text x={cx} y={cy + R + 15} textAnchor="middle" className="clockcard__hour">
-          12pm
+          {shortHour(12)}
         </text>
         <text x={cx + R + 7} y={cy + 4} className="clockcard__hour">
-          6am
+          {shortHour(6)}
         </text>
         <text x={cx - R - 7} y={cy + 4} textAnchor="end" className="clockcard__hour">
-          6pm
+          {shortHour(18)}
         </text>
 
         <text x={cx} y={cy - 8} textAnchor="middle" className="clockcard__half clockcard__half--night">
-          night <tspan className="clockcard__pct">{formatPercent(split.night)}</tspan>
+          {tr('night', 'noite')} <tspan className="clockcard__pct">{formatPercent(split.night)}</tspan>
         </text>
         <text x={cx} y={cy + 20} textAnchor="middle" className="clockcard__half clockcard__half--day">
-          day <tspan className="clockcard__pct">{formatPercent(split.day)}</tspan>
+          {tr('day', 'dia')} <tspan className="clockcard__pct">{formatPercent(split.day)}</tspan>
         </text>
       </svg>
     </div>
@@ -464,7 +514,9 @@ function Timeline({ leans, part, hour, onPart }: TimelineProps) {
   const label = (i: number) => {
     const l = leans[i]
     const { side, col } = PLACES[i]
-    const extra = l.kind === 'leans' ? (l.vsRest === Infinity ? ' only' : ` ${formatTimes(l.vsRest)}`) : ''
+    const only = l.kind === 'leans' && l.vsRest === Infinity
+    // "mornings only" reads "só de manhã" in Portuguese, before the label rather than after
+    const extra = l.kind === 'leans' ? (only ? (isPt() ? '' : ' only') : ` ${formatTimes(l.vsRest)}`) : ''
     return (
       <button
         key={l.label}
@@ -476,8 +528,9 @@ function Timeline({ leans, part, hour, onPart }: TimelineProps) {
       >
         {l.artist ? <Cover name={l.artist} size={28} /> : <span className="cover cover--empty" />}
         <span className="cline__text">
-          <span className="cline__name">{l.artist ?? 'No music'}</span>
+          <span className="cline__name">{l.artist ?? tr('No music', 'Sem música')}</span>
           <span className="cline__when">
+            {only && isPt() ? 'só ' : ''}
             {l.label.toLowerCase()}
             {extra && <span className="cline__times">{extra}</span>}
           </span>
@@ -552,7 +605,10 @@ function DotGrid({ grid, cell, hour, onCell }: DotGridProps) {
       data-drag=""
       tabIndex={0}
       role="group"
-      aria-label="Listening by weekday and hour. Use the arrow keys to read each hour."
+      aria-label={tr(
+        'Listening by weekday and hour. Use the arrow keys to read each hour.',
+        'Audição por dia da semana e hora. Use as setas para ler cada hora.',
+      )}
       onKeyDown={onKeyDown}
       {...scrub}
     >
@@ -565,7 +621,7 @@ function DotGrid({ grid, cell, hour, onCell }: DotGridProps) {
             {/* Rows too tight for seven names get every other one */}
             {(row >= 11.5 || d % 2 === 0) && (
               <text x={0} y={d * row + row / 2} dominantBaseline="central" className="clockcard__day-name">
-                {DAYS[d]}
+                {dayShort(d)}
               </text>
             )}
             {r.map((ms, h) => {
@@ -604,21 +660,26 @@ function DotMatrix({ grid }: { grid: number[][] }) {
     <div className="dots">
       <p className={shown ? 'dots__readout is-hovering' : 'dots__readout'} aria-live="polite">
         {/* The hint stays in the layout while a dot's details cover it, so the box never changes height */}
-        <span className="dots__hint muted">Every hour of the week. Bigger, brighter dots mean more listening. Click one to keep it selected.</span>
+        <span className="dots__hint muted">
+          {tr(
+            'Every hour of the week. Bigger, brighter dots mean more listening. Click one to keep it selected.',
+            'Cada hora da semana. Pontos maiores e mais claros indicam mais audição. Clique num deles para fixar.',
+          )}
+        </span>
         {shown && (
           <span>
             <strong>{formatDuration(grid[shown.d][shown.h])}</strong>{' '}
             <span className="muted">
-              on {DAY_NAMES[shown.d]} at {formatHour(shown.h)}
+              {tr(`on ${dayPlural(shown.d)} at ${formatHour(shown.h)}`, `${ptOn(shown.d)} às ${formatHour(shown.h)}`)}
             </span>
           </span>
         )}
       </p>
-      <svg viewBox={`0 0 ${left + 24 * cell} ${7 * cell + 20}`} role="img" aria-label="Listening by weekday and hour">
+      <svg viewBox={`0 0 ${left + 24 * cell} ${7 * cell + 20}`} role="img" aria-label={tr('Listening by weekday and hour', 'Audição por dia da semana e hora')}>
         {grid.map((row, d) => (
           <g key={d}>
             <text x={0} y={d * cell + cell / 2} dominantBaseline="middle" className="axis-label">
-              {DAYS[d]}
+              {dayShort(d)}
             </text>
             {row.map((ms, h) => {
               const f = ms / max
@@ -653,9 +714,9 @@ export function ClockTable({ hours }: { hours: HourSlot[] }) {
     <table>
       <thead>
         <tr>
-          <th>Hour</th>
-          <th className="num">Listening time</th>
-          <th>Top artist</th>
+          <th>{tr('Hour', 'Hora')}</th>
+          <th className="num">{tr('Listening time', 'Tempo ouvido')}</th>
+          <th>{tr('Top artist', 'Artista mais ouvido')}</th>
         </tr>
       </thead>
       <tbody>

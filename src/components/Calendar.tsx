@@ -3,6 +3,7 @@ import type { DayTotal } from '../data/insights'
 import type { Play } from '../types'
 import { dayNumber, fromDayNumber } from '../data/stats'
 import { formatDuration, formatLongDate, formatMonthShort, formatMonthYear, formatNumber, formatShortDate } from '../lib/format'
+import { intl, intlLocale, isPt, plural, tr } from '../lib/i18n'
 import { useWidth } from '../lib/hooks'
 import { HEAT, heatStep, quantileThresholds } from '../lib/palette'
 import { isHover, leaveUnlessTouch } from '../lib/pointer'
@@ -142,7 +143,7 @@ export function Calendar({ days, years, plays, firstHeard, colors }: Props) {
         <div className="calendar__head">
           {years.length > 1 ? (
             <Segmented
-              label="Year"
+              label={tr('Year', 'Ano')}
               value={year}
               onChange={(y) => {
                 setChosenYear(y)
@@ -154,7 +155,10 @@ export function Calendar({ days, years, plays, firstHeard, colors }: Props) {
             <span className="calendar__label">{year}</span>
           )}
           <span className="muted">
-            {formatNumber(yearMs / 3_600_000)} hrs, {active} days with music
+            {tr(
+              `${formatNumber(yearMs / 3_600_000)} hrs, ${active} days with music`,
+              `${formatNumber(yearMs / 3_600_000)} h, ${plural(active, 'day', 'days', 'dia com música', 'dias com música')}`,
+            )}
           </span>
         </div>
         <YearStrip year={year} cell={cell} onLeave={leaveUnlessTouch(clearHover)} />
@@ -162,14 +166,14 @@ export function Calendar({ days, years, plays, firstHeard, colors }: Props) {
       </div>
 
       <div className="scale-legend">
-        <span aria-hidden="true">Less</span>
+        <span aria-hidden="true">{tr('Less', 'Menos')}</span>
         {HEAT.map((c) => (
           <i key={c} style={{ background: c }} aria-hidden="true" />
         ))}
-        <span aria-hidden="true">More</span>
+        <span aria-hidden="true">{tr('More', 'Mais')}</span>
         {biggest !== null && (
           <button type="button" className="scale-legend__note scale-legend__button" onClick={() => setPicked(biggest)}>
-            <i className="is-max-swatch" /> Your biggest day
+            <i className="is-max-swatch" /> {tr('Your biggest day', 'Seu maior dia')}
           </button>
         )}
       </div>
@@ -179,7 +183,9 @@ export function Calendar({ days, years, plays, firstHeard, colors }: Props) {
           <span className="float-tip__title">{formatLongDate(fromDayNumber(hover.day))}</span>
           <span className="float-tip__big">{hovered ? formatDuration(hovered.ms) : '—'}</span>
           <span className="float-tip__line">
-            {hovered ? `${formatNumber(hovered.plays)} plays, mostly ${hovered.top}` : 'No listening'}
+            {hovered
+              ? tr(`${formatNumber(hovered.plays)} plays, mostly ${hovered.top}`, `${formatNumber(hovered.plays)} reproduções, mais ${hovered.top}`)
+              : tr('No listening', 'Nada ouvido')}
           </span>
         </FloatTip>
       )}
@@ -206,7 +212,7 @@ function YearStrip({ year, cell, onLeave }: { year: number; cell: CellProps; onL
       viewBox={`0 0 ${LEFT + weeks * STEP} ${TOP + 7 * STEP}`}
       className="calendar__svg"
       role="img"
-      aria-label={`Daily listening in ${year}`}
+      aria-label={tr(`Daily listening in ${year}`, `Audição diária em ${year}`)}
       onPointerLeave={onLeave}
     >
       {Array.from({ length: 12 }, (_, m) => {
@@ -217,7 +223,7 @@ function YearStrip({ year, cell, onLeave }: { year: number; cell: CellProps; onL
           </text>
         )
       })}
-      {['Mon', 'Wed', 'Fri'].map((label, i) => (
+      {(isPt() ? [0, 2, 4].map((i) => weekday(i, 'short')) : ['Mon', 'Wed', 'Fri']).map((label, i) => (
         <text key={label} x={0} y={TOP + i * 2 * STEP + CELL - 3} className="axis-label">
           {label}
         </text>
@@ -241,6 +247,16 @@ function YearStrip({ year, cell, onLeave }: { year: number; cell: CellProps; onL
 }
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+/** A weekday's name from Monday (0) on, in the page's language, without the abbreviation's dot ("seg") */
+function weekday(i: number, width: 'short' | 'narrow'): string {
+  const format = intl(`weekday-${width}`, () => new Intl.DateTimeFormat(intlLocale(), { weekday: width }))
+  // January 1, 2024 was a Monday
+  return format.format(new Date(2024, 0, 1 + i)).replace('.', '')
+}
+
+/** Monday-first initials for the phone calendar's header: Portuguese from Intl, English as it always was */
+const weekdayInitials = () => (isPt() ? Array.from({ length: 7 }, (_, i) => weekday(i, 'narrow')) : WEEKDAYS)
 
 /** "2024-03-04" for a date input, in local time */
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -326,7 +342,7 @@ function DayWidget({ days, years, listened, thresholds, biggest, selected, year,
   return (
     <div className="daycal">
       <div className="daycal__years">
-        <button type="button" className="daycal__step" disabled={yearIndex <= 0} onClick={() => onYear(years[yearIndex - 1])} aria-label="Previous year">
+        <button type="button" className="daycal__step" disabled={yearIndex <= 0} onClick={() => onYear(years[yearIndex - 1])} aria-label={tr('Previous year', 'Ano anterior')}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
@@ -334,7 +350,7 @@ function DayWidget({ days, years, listened, thresholds, biggest, selected, year,
         <span className="daycal__year" aria-live="polite">
           {year}
         </span>
-        <button type="button" className="daycal__step" disabled={yearIndex >= years.length - 1} onClick={() => onYear(years[yearIndex + 1])} aria-label="Next year">
+        <button type="button" className="daycal__step" disabled={yearIndex >= years.length - 1} onClick={() => onYear(years[yearIndex + 1])} aria-label={tr('Next year', 'Próximo ano')}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M9 5l7 7-7 7" />
           </svg>
@@ -345,19 +361,19 @@ function DayWidget({ days, years, listened, thresholds, biggest, selected, year,
             <circle cx="10.5" cy="10.5" r="6" />
             <path d="M15 15l5 5" />
           </svg>
-          Find a date
+          {tr('Find a date', 'Achar uma data')}
           <input
             type="date"
             min={listened.length ? isoDay(fromDayNumber(listened[0])) : `${firstYear}-01-01`}
             max={listened.length ? isoDay(fromDayNumber(listened[listened.length - 1])) : `${lastYear}-12-31`}
             value={selected !== null ? isoDay(fromDayNumber(selected)) : ''}
             onChange={findDate}
-            aria-label="Find a date"
+            aria-label={tr('Find a date', 'Achar uma data')}
           />
         </label>
       </div>
 
-      <div className="daycal__months" role="group" aria-label={`Months of ${year}`}>
+      <div className="daycal__months" role="group" aria-label={tr(`Months of ${year}`, `Meses de ${year}`)}>
         {Array.from({ length: 12 }, (_, m) => {
           const key = year * 12 + m
           const t = months.get(key)
@@ -371,7 +387,7 @@ function DayWidget({ days, years, listened, thresholds, biggest, selected, year,
               disabled={!t}
               aria-pressed={key === month}
               onClick={() => go(key)}
-              aria-label={`${formatMonthYear(monthDate(key))}${t ? `, ${formatDuration(t.ms)}` : ', no listening'}`}
+              aria-label={`${formatMonthYear(monthDate(key))}${t ? `, ${formatDuration(t.ms)}` : tr(', no listening', ', nada ouvido')}`}
             >
               {fill && <i className="daycal__heat" style={{ background: fill }} aria-hidden="true" />}
               {formatMonthShort(m)}
@@ -384,15 +400,18 @@ function DayWidget({ days, years, listened, thresholds, biggest, selected, year,
         <strong>{formatMonthYear(start)}</strong>
         <span aria-live="polite">
           {missed !== null
-            ? `Nothing played on ${formatShortDate(fromDayNumber(missed))}`
+            ? tr(`Nothing played on ${formatShortDate(fromDayNumber(missed))}`, `Nada tocou em ${formatShortDate(fromDayNumber(missed))}`)
             : total
-              ? `${formatDuration(total.ms)}, ${total.days} days with music`
-              : 'No listening'}
+              ? tr(
+                  `${formatDuration(total.ms)}, ${total.days} days with music`,
+                  `${formatDuration(total.ms)}, ${plural(total.days, 'day', 'days', 'dia com música', 'dias com música')}`,
+                )
+              : tr('No listening', 'Nada ouvido')}
         </span>
       </p>
 
       <div className="daycal__grid">
-        {WEEKDAYS.map((d, i) => (
+        {weekdayInitials().map((d, i) => (
           <span key={i} className="daycal__weekday" aria-hidden="true">
             {d}
           </span>
@@ -413,7 +432,7 @@ function DayWidget({ days, years, listened, thresholds, biggest, selected, year,
               style={fill ? { background: fill } : undefined}
               disabled={!v}
               aria-pressed={day === selected}
-              aria-label={`${formatLongDate(fromDayNumber(day))}: ${v ? formatDuration(v.ms) : 'no listening'}`}
+              aria-label={`${formatLongDate(fromDayNumber(day))}: ${v ? formatDuration(v.ms) : tr('no listening', 'nada ouvido')}`}
               onClick={() => onPick(day === selected ? null : day)}
             >
               {k + 1}
@@ -424,15 +443,15 @@ function DayWidget({ days, years, listened, thresholds, biggest, selected, year,
 
       <div className="daycal__foot">
         <div className="scale-legend daycal__legend" aria-hidden="true">
-          <span>Less</span>
+          <span>{tr('Less', 'Menos')}</span>
           {HEAT.map((c) => (
             <i key={c} style={{ background: c }} />
           ))}
-          <span>More</span>
+          <span>{tr('More', 'Mais')}</span>
         </div>
         {biggest !== null && (
           <button type="button" className="chip-button daycal__biggest" onClick={() => onPick(biggest)}>
-            <i className="is-max-swatch" /> Biggest day
+            <i className="is-max-swatch" /> {tr('Biggest day', 'Maior dia')}
           </button>
         )}
       </div>

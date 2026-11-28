@@ -1,5 +1,5 @@
 # My Listening Record
-[![Live site](https://img.shields.io/badge/live-mylisteningrecord.com-blue)](https://mylisteningrecord.com)
+[![Live site](https://img.shields.io/badge/live-my--listening--record.pages.dev-blue)](https://my-listening-record.pages.dev)
 
 Turn your Spotify or Apple Music streaming history into an interactive vinyl record and a dozen other visual charts. 
 
@@ -68,6 +68,6 @@ npm run build     # Type-check and build to dist/
 
 ## License & Legal
 
-Distributed under the [MIT License](LICENSE). Bundled typefaces (*Bricolage Grotesque*, *Instrument Serif*, *JetBrains Mono*) are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
+Two licenses, explained in [LICENSE](LICENSE): the original app by Carson Godwin stays under the [MIT License](LICENSE-MIT), and Jason Mello's additions (YouTube Music, the filters, the Portuguese translation, the tutorial and later changes) are under the [PolyForm Strict License 1.0.0](LICENSE-POLYFORM-STRICT.md), which allows personal, noncommercial use but no redistribution or modified versions. Bundled typefaces (*Bricolage Grotesque*, *Instrument Serif*, *JetBrains Mono*) are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
 
 *My Listening Record is an independent project and is not affiliated with, endorsed by, or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.*

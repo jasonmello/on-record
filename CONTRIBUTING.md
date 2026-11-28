@@ -62,4 +62,4 @@ Not sure about something? Open an issue or a draft PR and ask. Happy to help.
 
 ## License
 
-Contributions are released under the project's [MIT license](LICENSE).
+This repository is under two licenses (see [LICENSE](LICENSE)). Changes to the original app belong in [CarsonGodwin/on-record](https://github.com/CarsonGodwin/on-record), under the MIT License. This fork's own additions are under the PolyForm Strict License 1.0.0, which doesn't allow modified versions, so it doesn't take outside contributions.

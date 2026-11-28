@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } 
 import { dayDetail } from '../data/insights'
 import { fromDayNumber, isSkip } from '../data/stats'
 import { formatDuration, formatHour, formatLongDate, formatNumber, formatPlays, formatShortDate, formatTime } from '../lib/format'
+import { tr } from '../lib/i18n'
 import { colorFor } from '../lib/palette'
 import { InCards } from '../lib/stage'
 import { useSwipe } from '../lib/swipe'
@@ -73,20 +74,20 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
   const stats = (
     <dl className="day-panel__stats">
       <div>
-        <dt>Listened</dt>
+        <dt>{tr('Listened', 'Ouvido')}</dt>
         <dd>{formatDuration(detail.ms)}</dd>
       </div>
       <div>
-        <dt>Plays</dt>
+        <dt>{tr('Plays', 'Reproduções')}</dt>
         <dd>{formatNumber(detail.streams)}</dd>
       </div>
       <div>
-        <dt>Artists</dt>
+        <dt>{tr('Artists', 'Artistas')}</dt>
         <dd>{formatNumber(detail.artists.length)}</dd>
       </div>
       {detail.skips !== null && (
         <div>
-          <dt>Skipped</dt>
+          <dt>{tr('Skipped', 'Puladas')}</dt>
           <dd>{formatNumber(detail.skips)}</dd>
         </div>
       )}
@@ -94,23 +95,23 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
   )
 
   const hourChart = (
-    <div className="day-panel__hours" role="img" aria-label="Listening by hour of the day">
+    <div className="day-panel__hours" role="img" aria-label={tr('Listening by hour of the day', 'Audição por hora do dia')}>
       <div className="day-panel__bars">
         {hours.map((ms, h) => (
           <i
             key={h}
             className={ms ? undefined : 'is-empty'}
             style={{ height: `${Math.max(ms / peakHour, ms ? 0.06 : 0) * 100}%` }}
-            title={`${formatHour(h)}: ${ms ? formatDuration(ms) : 'nothing'}`}
+            title={`${formatHour(h)}: ${ms ? formatDuration(ms) : tr('nothing', 'nada')}`}
           />
         ))}
       </div>
       <div className="day-panel__axis" aria-hidden="true">
-        <span>12 AM</span>
-        <span>6 AM</span>
-        <span>12 PM</span>
-        <span>6 PM</span>
-        <span>12 AM</span>
+        <span>{formatHour(0)}</span>
+        <span>{formatHour(6)}</span>
+        <span>{formatHour(12)}</span>
+        <span>{formatHour(18)}</span>
+        <span>{formatHour(0)}</span>
       </div>
     </div>
   )
@@ -158,7 +159,7 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
               <span className="day-panel__name">{p.title}</span>
               <span className="day-panel__sub">{p.artist}</span>
             </span>
-            <span className="day-panel__value">{skipped ? 'skipped' : formatDuration(p.msPlayed)}</span>
+            <span className="day-panel__value">{skipped ? tr('skipped', 'pulada') : formatDuration(p.msPlayed)}</span>
           </li>
         )
       })}
@@ -173,7 +174,7 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
         tabIndex={-1}
         onKeyDown={onKeyDown}
         role="dialog"
-        aria-label={`Listening on ${formatLongDate(fromDayNumber(day))}`}
+        aria-label={tr(`Listening on ${formatLongDate(fromDayNumber(day))}`, `Audição em ${formatLongDate(fromDayNumber(day))}`)}
         {...swipe}
       >
         <header className="day-panel__head">
@@ -186,17 +187,17 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
             )}
           </div>
           <div className="day-panel__nav">
-            <button type="button" className="day-panel__step" disabled={prev === null} onClick={() => prev !== null && onSelect(prev)} aria-label="Previous day with listening">
+            <button type="button" className="day-panel__step" disabled={prev === null} onClick={() => prev !== null && onSelect(prev)} aria-label={tr('Previous day with listening', 'Dia anterior com música')}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <path d="M15 5l-7 7 7 7" />
               </svg>
             </button>
-            <button type="button" className="day-panel__step" disabled={next === null} onClick={() => next !== null && onSelect(next)} aria-label="Next day with listening">
+            <button type="button" className="day-panel__step" disabled={next === null} onClick={() => next !== null && onSelect(next)} aria-label={tr('Next day with listening', 'Próximo dia com música')}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <path d="M9 5l7 7-7 7" />
               </svg>
             </button>
-            <button type="button" className="day-panel__close" onClick={onClose} aria-label="Back to the calendar">
+            <button type="button" className="day-panel__close" onClick={onClose} aria-label={tr('Back to the calendar', 'Voltar ao calendário')}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -209,7 +210,7 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
 
         {detail.firstTimers.length > 0 && (
           <p className={allNew ? 'day-panel__new is-open' : 'day-panel__new'}>
-            <span className="day-panel__label">New to you</span>
+            <span className="day-panel__label">{tr('New to you', 'Novos para você')}</span>
             {(allNew ? detail.firstTimers : detail.firstTimers.slice(0, 1)).map((name) => (
               <span key={name} className="day-panel__chip">
                 {name}
@@ -217,7 +218,7 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
             ))}
             {detail.firstTimers.length > 1 && (
               <button type="button" className="day-panel__more" aria-expanded={allNew} onClick={() => setAllNew(!allNew)}>
-                {allNew ? 'Less' : `+${detail.firstTimers.length - 1}`}
+                {allNew ? tr('Less', 'Menos') : `+${detail.firstTimers.length - 1}`}
               </button>
             )}
           </p>
@@ -225,13 +226,13 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
 
         <Segmented
           className="day-panel__tabs"
-          label="Show"
+          label={tr('Show', 'Mostrar')}
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'artists', label: 'Artists' },
-            { value: 'songs', label: 'Songs' },
-            { value: 'log', label: `Every play (${formatNumber(log.length)})` },
+            { value: 'artists', label: tr('Artists', 'Artistas') },
+            { value: 'songs', label: tr('Songs', 'Músicas') },
+            { value: 'log', label: tr(`Every play (${formatNumber(log.length)})`, `Todas (${formatNumber(log.length)})`) },
           ]}
         />
         {/* Only the full log is long enough to scroll, and only inside here */}
@@ -243,13 +244,13 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
   }
 
   return (
-    <div className="day-panel" ref={ref} tabIndex={-1} onKeyDown={onKeyDown} role="region" aria-label={`Listening on ${formatLongDate(fromDayNumber(day))}`}>
+    <div className="day-panel" ref={ref} tabIndex={-1} onKeyDown={onKeyDown} role="region" aria-label={tr(`Listening on ${formatLongDate(fromDayNumber(day))}`, `Audição em ${formatLongDate(fromDayNumber(day))}`)}>
       <header className="day-panel__head">
         <div className="day-panel__nav">
-          <button type="button" className="day-panel__step" disabled={prev === null} onClick={() => prev !== null && onSelect(prev)} aria-label="Previous day with listening">
+          <button type="button" className="day-panel__step" disabled={prev === null} onClick={() => prev !== null && onSelect(prev)} aria-label={tr('Previous day with listening', 'Dia anterior com música')}>
             ←
           </button>
-          <button type="button" className="day-panel__step" disabled={next === null} onClick={() => next !== null && onSelect(next)} aria-label="Next day with listening">
+          <button type="button" className="day-panel__step" disabled={next === null} onClick={() => next !== null && onSelect(next)} aria-label={tr('Next day with listening', 'Próximo dia com música')}>
             →
           </button>
         </div>
@@ -261,7 +262,7 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
             </span>
           )}
         </div>
-        <button type="button" className="day-panel__close" onClick={onClose} aria-label="Close day details">
+        <button type="button" className="day-panel__close" onClick={onClose} aria-label={tr('Close day details', 'Fechar detalhes do dia')}>
           ×
         </button>
       </header>
@@ -272,7 +273,7 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
 
       {detail.firstTimers.length > 0 && (
         <p className="day-panel__new">
-          <span className="day-panel__label">First time hearing</span>
+          <span className="day-panel__label">{tr('First time hearing', 'Primeira vez')}</span>
           {detail.firstTimers.map((name) => (
             <span key={name} className="day-panel__chip">
               {name}
@@ -283,11 +284,11 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
 
       <div className="day-panel__cols">
         <section>
-          <h4 className="day-panel__label">Top artists</h4>
+          <h4 className="day-panel__label">{tr('Top artists', 'Artistas mais ouvidos')}</h4>
           {artistList}
         </section>
         <section>
-          <h4 className="day-panel__label">Most played</h4>
+          <h4 className="day-panel__label">{tr('Most played', 'Mais tocadas')}</h4>
           {songList}
         </section>
       </div>
@@ -297,7 +298,7 @@ export function DayPanel({ day, plays, firstHeard, colors, prev, next, onSelect,
         {logList(showAll)}
         {log.length > LOG_PREVIEW && (
           <button type="button" className="chip-button" onClick={() => setExpandedDay(showAll ? null : day)}>
-            {showAll ? 'Show less' : `Show all ${formatNumber(log.length)} plays`}
+            {showAll ? tr('Show less', 'Ver menos') : tr(`Show all ${formatNumber(log.length)} plays`, `Ver todas as ${formatNumber(log.length)} reproduções`)}
           </button>
         )}
       </section>

@@ -1,5 +1,6 @@
 import { fromDayNumber } from '../data/stats'
 import { formatMonthShort } from '../lib/format'
+import { isPt } from '../lib/i18n'
 import { MINUTES, SLOT_OTHER, TAU, type RecordModel } from './record'
 
 /*
@@ -82,11 +83,12 @@ export function driftScale(model: RecordModel, multiYear: boolean): 'month' | 'q
   return model.days > 6 * 365 ? 'year' : 'quarter'
 }
 
-/** "8 pm", "10:30 pm", to the nearest half hour */
+/** "8 pm", "10:30 pm" ("20h", "22h30" in Portuguese), to the nearest half hour */
 export function clock(minute: number): string {
   const m = Math.round(minute / 30) * 30
   const h = Math.floor(m / 60) % 24
   const half = m % 60 === 30
+  if (isPt()) return `${h}h${half ? '30' : ''}`
   const h12 = h % 12 === 0 ? 12 : h % 12
   return `${h12}${half ? ':30' : ''} ${h < 12 ? 'am' : 'pm'}`
 }

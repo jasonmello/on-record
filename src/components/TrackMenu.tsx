@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCloseOnBack } from '../lib/back'
+import { tr } from '../lib/i18n'
+import { LanguageSwitch } from './LanguageSwitch'
 
 /*
  * The tracklist for phones, where the side nav doesn't fit: the top bar names
@@ -61,18 +63,18 @@ export function TrackMenu({ tracks, sides, current, onPoster, onReset, onJump, u
             <span className="trackmenu__title">{track.title}</span>
           </>
         ) : (
-          <span className="trackmenu__title">Tracklist</span>
+          <span className="trackmenu__title">{tr('Tracklist', 'Faixas')}</span>
         )}
         <span className="trackmenu__chevron" aria-hidden="true" />
       </button>
 
       {open && (
-        <nav className="trackmenu__sheet" id="trackmenu-sheet" aria-label="Sections">
+        <nav className="trackmenu__sheet" id="trackmenu-sheet" aria-label={tr('Sections', 'Seções')}>
           <div className="trackmenu__sides">
             {Object.entries(sides).map(([side, title]) => (
               <div key={side}>
                 <p className="trackmenu__side">
-                  Side {side} <span>{title}</span>
+                  {tr('Side', 'Lado')} {side} <span>{title}</span>
                 </p>
                 <ol>
                   {tracks
@@ -101,11 +103,12 @@ export function TrackMenu({ tracks, sides, current, onPoster, onReset, onJump, u
           <div className="trackmenu__foot">
             {!onJump && (
               <a href="#top" onClick={() => setOpen(false)}>
-                Back to the top
+                {tr('Back to the top', 'Voltar ao topo')}
               </a>
             )}
+            <LanguageSwitch />
             <button type="button" className="button button--ghost button--small" onClick={onReset}>
-              New data
+              {tr('New data', 'Novos dados')}
             </button>
             <button
               type="button"
@@ -115,7 +118,7 @@ export function TrackMenu({ tracks, sides, current, onPoster, onReset, onJump, u
                 onPoster()
               }}
             >
-              Poster
+              {tr('Poster', 'Pôster')}
             </button>
           </div>
         </nav>

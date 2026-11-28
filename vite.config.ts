@@ -70,6 +70,12 @@ const PAGES: Record<string, [module: string, component: string]> = {
   'guides/apple-music-listening-history/index.html': ['/src/components/Guide.tsx', 'AppleGuide'],
   'guides/lastfm-scrobbles-csv/index.html': ['/src/components/Guide.tsx', 'LastfmGuide'],
   'guides/youtube-music-history/index.html': ['/src/components/Guide.tsx', 'YoutubeMusicGuide'],
+  'guides/get-your-data/index.html': ['/src/components/GetYourData.tsx', 'GetYourDataGuide'],
+  'pt/como-baixar-seus-dados/index.html': ['/src/components/GetYourData.tsx', 'GetYourDataGuidePt'],
+  'pt/guias/historico-estendido-spotify/index.html': ['/src/components/Guide.tsx', 'SpotifyGuidePt'],
+  'pt/guias/historico-apple-music/index.html': ['/src/components/Guide.tsx', 'AppleGuidePt'],
+  'pt/guias/historico-youtube-music/index.html': ['/src/components/Guide.tsx', 'YoutubeMusicGuidePt'],
+  'pt/guias/scrobbles-lastfm-csv/index.html': ['/src/components/Guide.tsx', 'LastfmGuidePt'],
   '404.html': ['/src/components/Guide.tsx', 'NotFound'],
 }
 

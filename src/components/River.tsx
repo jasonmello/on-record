@@ -3,6 +3,7 @@ import { useCallback, useContext, useMemo, useRef, useState, type PointerEvent, 
 import { eraLength, longestEra, pickEras, spreadLabels } from '../data/eraTimeline'
 import { artistSeries, type Bins, type Era } from '../data/insights'
 import { formatDate, formatDuration, formatHours, formatMonthRange, formatMonthShort, formatMonthYearShort, formatPercent } from '../lib/format'
+import { intl, intlLocale, isPt, plural, tr } from '../lib/i18n'
 import { useSize, useWidth } from '../lib/hooks'
 import { COARSE, leaveUnlessTouch } from '../lib/pointer'
 import { colorFor } from '../lib/palette'
@@ -117,11 +118,14 @@ function RiverPage({ bins, totals, eras, artists, colors }: Props) {
         items={[
           {
             glyph: <rect x={1} y={4} width={26} height={8} rx={4} fill={eras[0] ? colorFor(colors, eras[0].artist) : lead} />,
-            text: 'An era: a stretch when one artist led',
+            text: tr('An era: a stretch when one artist led', 'Uma era: um período em que um artista liderou'),
           },
           {
             glyph: <path d="M1 7.5C9 7 15 2 27 1.5V14.5C15 14 9 9 1 8.5Z" fill={lead} />,
-            text: `Thicker stream = more hours that ${unit}`,
+            text:
+              unit === 'month'
+                ? tr('Thicker stream = more hours that month', 'Faixa mais grossa = mais horas naquele mês')
+                : tr('Thicker stream = more hours that week', 'Faixa mais grossa = mais horas naquela semana'),
           },
           {
             glyph: (
@@ -130,7 +134,9 @@ function RiverPage({ bins, totals, eras, artists, colors }: Props) {
                 <circle cx={14} cy={8} r={3} fill="currentColor" />
               </>
             ),
-            text: `${COARSE ? 'Tap' : 'Hover'} anywhere for that ${unit}’s top artists`,
+            text: isPt()
+              ? `${COARSE ? 'Toque' : 'Passe o mouse'} em qualquer ponto para ver os artistas mais ouvidos ${unit === 'month' ? 'naquele mês' : 'naquela semana'}`
+              : `${COARSE ? 'Tap' : 'Hover'} anywhere for that ${unit}’s top artists`,
           },
         ]}
       />
@@ -138,7 +144,7 @@ function RiverPage({ bins, totals, eras, artists, colors }: Props) {
         width={width}
         height={height}
         role="img"
-        aria-label={`Streamgraph of your top ${artists.length} artists over time`}
+        aria-label={tr(`Streamgraph of your top ${artists.length} artists over time`, `Gráfico de fluxo dos seus ${artists.length} artistas mais ouvidos ao longo do tempo`)}
         onPointerMove={onMove}
         onPointerDown={onMove}
         onPointerLeave={leaveUnlessTouch(() => setHover(null))}
@@ -221,11 +227,19 @@ function RiverPage({ bins, totals, eras, artists, colors }: Props) {
             <li key={`${era.artist}-${era.start}`} className="era" style={{ ['--era' as string]: colorFor(colors, era.artist) }}>
               <span className="era__name">
                 {/* "The The Beatles era" reads wrong; a name that starts with "The" brings its own */}
-                {/^the /i.test(era.artist) ? '' : 'The '}
-                <em>{era.artist}</em> era
+                {isPt() ? (
+                  <>
+                    A era <em>{era.artist}</em>
+                  </>
+                ) : (
+                  <>
+                    {/^the /i.test(era.artist) ? '' : 'The '}
+                    <em>{era.artist}</em> era
+                  </>
+                )}
               </span>
               <span className="era__meta">
-                {eraRange(bins, era)}, {formatPercent(era.share)} of your music
+                {eraRange(bins, era)}, {tr(`${formatPercent(era.share)} of your music`, `${formatPercent(era.share)} do que você ouviu`)}
               </span>
             </li>
           ))}
@@ -345,8 +359,11 @@ function ErasCard({ bins, totals, eras, artists, colors }: Props) {
   const longest = longestEra(eras)
   const lengthOf = (e: Era) => {
     const k = eraLength(e)
+    if (isPt()) return unit === 'month' ? plural(k, 'month', 'months', 'mês', 'meses') : plural(k, 'week', 'weeks', 'semana', 'semanas')
     return `${k} ${unit}${k === 1 ? '' : 's'}`
   }
+  /** "nesses" before "meses", "nessas" before "semanas", one or many */
+  const ptThose = (e: Era) => (unit === 'month' ? 'nesse' : 'nessa') + (eraLength(e) === 1 ? '' : 's')
 
   return (
     <div
@@ -359,27 +376,41 @@ function ErasCard({ bins, totals, eras, artists, colors }: Props) {
       <p className="eras-card__status" aria-live="polite">
         {era ? (
           <>
-            <em>{era.artist}</em> was {formatPercent(era.share)} of your music for those {lengthOf(era)}, {formatHours(era.ms)}.
+            {isPt() ? (
+              <>
+                <em>{era.artist}</em> foi {formatPercent(era.share)} do que você ouviu {ptThose(era)} {lengthOf(era)}, {formatHours(era.ms)}.
+              </>
+            ) : (
+              <>
+                <em>{era.artist}</em> was {formatPercent(era.share)} of your music for those {lengthOf(era)}, {formatHours(era.ms)}.
+              </>
+            )}
           </>
         ) : longest ? (
           <>
-            {eras.length === 1 ? 'One era' : `${eras.length} eras`}. The longest: <em>{longest.artist}</em>, {lengthOf(longest)}.
+            {eras.length === 1 ? tr('One era', 'Uma era') : `${eras.length} eras`}. {tr('The longest:', 'A mais longa:')} <em>{longest.artist}</em>,{' '}
+            {lengthOf(longest)}.
             {hidden > 0 && (
               <span className="eras-card__more">
                 {' '}
-                {hidden === 1 ? 'One shorter one isn’t shown.' : `${hidden} shorter ones aren’t shown.`}
+                {hidden === 1
+                  ? tr('One shorter one isn’t shown.', 'Uma mais curta ficou de fora.')
+                  : tr(`${hidden} shorter ones aren’t shown.`, `${hidden} mais curtas ficaram de fora.`)}
               </span>
             )}
           </>
         ) : (
-          'No one artist stayed on top for long here, so there are no eras. Just a mix.'
+          tr('No one artist stayed on top for long here, so there are no eras. Just a mix.', 'Nenhum artista ficou no topo por muito tempo aqui, então não há eras. Só uma mistura.')
         )}
       </p>
 
       <div className="eras-card__plot" ref={plotRef}>
         {W > 0 && H > 0 && (
           <>
-            <svg width={W} height={H} role="img" aria-label={`Your top ${artists.length} artists over time, oldest at the top, with ${shown.length} eras`}>
+            <svg width={W} height={H} role="img" aria-label={tr(
+                `Your top ${artists.length} artists over time, oldest at the top, with ${shown.length} eras`,
+                `Seus ${artists.length} artistas mais ouvidos ao longo do tempo, do mais antigo no topo, com ${shown.length} eras`,
+              )}>
               {ticks.map((t) => (
                 <g key={t.i}>
                   <text x={0} y={ty(t.i)} className="axis-label eras-card__tick" dominantBaseline="middle">
@@ -449,7 +480,10 @@ function ErasCard({ bins, totals, eras, artists, colors }: Props) {
                   type="button"
                   className="eras-card__era"
                   aria-pressed={era === e}
-                  aria-label={`The ${e.artist.replace(/^the /i, '')} era, ${eraRange(bins, e)}, ${formatPercent(e.share)} of your music`}
+                  aria-label={tr(
+                    `The ${e.artist.replace(/^the /i, '')} era, ${eraRange(bins, e)}, ${formatPercent(e.share)} of your music`,
+                    `A era ${e.artist}, ${eraRange(bins, e)}, ${formatPercent(e.share)} do que você ouviu`,
+                  )}
                   onClick={() => setPicked(era === e ? null : e.start)}
                   style={{
                     top: tops[k] - LABEL_GAP / 2,
@@ -479,7 +513,7 @@ function ErasCard({ bins, totals, eras, artists, colors }: Props) {
                 onClick={() => setMonth(null)}
               >
                 <span className="eras-card__readout-title">{binLabel(bins, month)}</span>
-                {monthRows.length === 0 && <span className="eras-card__readout-row">None of your top artists</span>}
+                {monthRows.length === 0 && <span className="eras-card__readout-row">{tr('None of your top artists', 'Nenhum dos seus artistas mais ouvidos')}</span>}
                 {monthRows.map((r) => (
                   <span key={r.a} className="eras-card__readout-row">
                     <i style={{ background: colorFor(colors, r.a) }} />
@@ -500,7 +534,7 @@ function ErasCard({ bins, totals, eras, artists, colors }: Props) {
  * Short dates for an era on a phone: "Mar 2021 – Jan 2022" or "Jan – Jul 2024" by month, "Mar 3 – Apr 6" by
  * week. Weeks only bin a year or a short history, where the axis beside the label already gives the year.
  */
-const dayRange = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
+const dayRange = () => intl('dayRange', () => new Intl.DateTimeFormat(intlLocale(), { month: 'short', day: 'numeric' }))
 function cardRange(bins: Bins, era: Era): string {
   const start = bins.starts[era.start]
   const last = bins.starts[era.end]
@@ -509,8 +543,8 @@ function cardRange(bins: Bins, era: Era): string {
   const to = Math.min(new Date(end.getFullYear(), end.getMonth(), end.getDate() + 6).getTime(), bins.end)
   // formatRange brings the years back for a range across New Year (a year's first week starts in December)
   return new Date(start).getFullYear() === new Date(to).getFullYear()
-    ? dayRange.formatRange(start, to)
-    : `${dayRange.format(start)}\u2009–\u2009${dayRange.format(to)}`
+    ? dayRange().formatRange(start, to)
+    : `${dayRange().format(start)}\u2009–\u2009${dayRange().format(to)}`
 }
 
 /** Roughly how wide Instrument Serif sets a name, in ems: enough to shrink a long name before it's cut */
@@ -520,20 +554,27 @@ function serifEms(text: string): number {
 
 /** The chart in one sentence: how many eras, the longest, and the latest */
 function erasTakeaway(bins: Bins, eras: Era[]): ReactNode {
-  if (eras.length === 0) return 'No one artist stayed on top for long here, so there are no eras. Just a mix.'
+  if (eras.length === 0) return tr('No one artist stayed on top for long here, so there are no eras. Just a mix.', 'Nenhum artista ficou no topo por muito tempo aqui, então não há eras. Só uma mistura.')
   const longest = eras.reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a))
   const latest = eras.reduce((a, b) => (b.start > a.start ? b : a))
   return (
     <>
-      {eras.length === 1 ? 'One era' : `${eras.length} eras`}. The longest was <em>{longest.artist}</em>, {eraRange(bins, longest)}
-      {latest === longest ? '.' : <>. The latest: <em>{latest.artist}</em>.</>}
+      {eras.length === 1 ? tr('One era', 'Uma era') : `${eras.length} eras`}. {tr('The longest was', 'A mais longa foi')} <em>{longest.artist}</em>,{' '}
+      {eraRange(bins, longest)}
+      {latest === longest ? (
+        '.'
+      ) : (
+        <>
+          . {tr('The latest:', 'A mais recente:')} <em>{latest.artist}</em>.
+        </>
+      )}
     </>
   )
 }
 
 function binLabel(bins: Bins, i: number): string {
   const start = bins.starts[i]
-  return bins.size === 'month' ? formatMonthYearShort(start) : `Week of ${formatDate(start)}`
+  return bins.size === 'month' ? formatMonthYearShort(start) : tr(`Week of ${formatDate(start)}`, `Semana de ${formatDate(start)}`)
 }
 
 function eraRange(bins: Bins, era: Era): string {
@@ -553,7 +594,7 @@ export function RiverTable({ bins, totals, artists }: { bins: Bins; totals: Map<
     <table>
       <thead>
         <tr>
-          <th>{bins.size === 'month' ? 'Month' : 'Week'}</th>
+          <th>{bins.size === 'month' ? tr('Month', 'Mês') : tr('Week', 'Semana')}</th>
           {artists.map((a) => (
             <th key={a} className="num">
               {a}

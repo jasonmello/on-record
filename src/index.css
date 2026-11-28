@@ -891,10 +891,218 @@ th {
   margin: 6px 0;
 }
 
-.how-to h3 {
+/*
+ * The four services at a glance, each a jump to its steps: the mark, the name, how long it takes and
+ * what arrives. Two across on a phone, four on a wide screen.
+ */
+/* Sized by the room it has, not the screen: the landing page and the tutorial give it different widths */
+.services-box {
+  container-type: inline-size;
+}
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin: 18px 0 0;
-  font-size: 1rem;
+}
+
+@container (min-width: 760px) {
+  .services {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.service-tile {
+  display: grid;
+  align-content: start;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'logo name' 'logo wait' 'logo file';
+  column-gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-tile .service-logo {
+  grid-area: logo;
+  align-self: start;
+}
+
+/* A phone has room for one per row: the mark, the name over how long it takes, and what arrives at the end */
+@container (max-width: 520px) {
+  .services {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .service-tile {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'logo name file' 'logo wait file';
+    padding: 12px 14px;
+  }
+
+  .service-tile .service-logo {
+    align-self: center;
+  }
+
+  .service-tile__file {
+    align-self: center;
+    text-align: right;
+  }
+}
+
+.service-tile__name {
+  grid-area: name;
+  font-weight: 700;
   color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.service-tile__wait {
+  grid-area: wait;
+  font-size: 0.88rem;
+}
+
+.service-tile__file {
+  grid-area: file;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+
+@media (hover: hover) {
+  .service-tile:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+}
+
+.service-tile:active {
+  transform: scale(0.98);
+}
+
+/* The full tutorial, offered once between the overview and the steps */
+.how-to__tutorial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.how-to__tutorial strong {
+  display: block;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.how-to__tutorial > span[aria-hidden] {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .how-to__tutorial:hover {
+    border-color: var(--accent);
+  }
+}
+
+/* One service's steps: its mark and name, what to expect, then the steps, set apart by a hairline */
+.service {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 24px;
+  max-width: 68ch;
+}
+
+.service__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.service__head .service-logo {
+  flex: none;
+  margin-top: 2px;
+}
+
+.service__head h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.service__meta {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+}
+
+.service__file {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Numbered steps, the numbers in the margin so each line starts with the action */
+.service ol {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.service ol > li {
+  position: relative;
+  margin: 0;
+  padding: 6px 0 6px 36px;
+  counter-increment: step;
+}
+
+.service ol > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.service h3 .beta {
+  vertical-align: 0.2em;
 }
 
 .how-to__note {
@@ -905,6 +1113,19 @@ th {
 /* Room above it when "Request it" scrolls here */
 .how-to {
   scroll-margin-top: 24px;
+}
+
+/* The section's title, sized as one: it opens everything below it, so it outranks each service's name */
+.how-to > summary {
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.how-to > summary .how-to__wait {
+  letter-spacing: 0;
 }
 
 .how-to__wait {

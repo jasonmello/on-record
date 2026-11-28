@@ -1,5 +1,6 @@
 import JSZip from 'jszip'
 import type { DataSource, LoadResult, Play } from '../types'
+import { tr } from '../lib/i18n'
 import { appleFileKind, isAppleArchiveName, type AppleFile } from './appleFiles'
 import type { LastfmFile } from './lastfm'
 import { isBasicHistoryRecord, isStreamRecord, toPlay } from './parse'
@@ -123,7 +124,10 @@ function isReadError(err: unknown): boolean {
 
 /** A file the browser refused to read, usually an online-only iCloud, Dropbox or OneDrive file. Unless it's plainly Spotify's, it could have held the play activity. */
 function unreadable(name: string, warnings: string[]): Found {
-  const message = `${name}: couldn't be read from your computer. If it's in iCloud, Dropbox or OneDrive, make sure it's downloaded, then add it again`
+  const message = tr(
+    `${name}: couldn't be read from your computer. If it's in iCloud, Dropbox or OneDrive, make sure it's downloaded, then add it again`,
+    `${name}: não deu para ler este arquivo do seu computador. Se ele está no iCloud, Dropbox ou OneDrive, confira se foi baixado e adicione de novo`,
+  )
   return failed(message, warnings, !isHistoryFileName(name))
 }
 
@@ -134,7 +138,7 @@ function unreadable(name: string, warnings: string[]): Found {
 export async function loadFiles(files: File[], unreadableNames: string[] = []): Promise<LoadResult> {
   const warnings: string[] = []
   if (files.length > MAX_FILES) {
-    warnings.push(`Only the first ${MAX_FILES} of ${files.length} files were read`)
+    warnings.push(tr(`Only the first ${MAX_FILES} of ${files.length} files were read`, `Só os primeiros ${MAX_FILES} de ${files.length} arquivos foram lidos`))
     files = files.slice(0, MAX_FILES)
   }
   const activity = { ...PLAY_ACTIVITY_LIMITS }
@@ -175,7 +179,7 @@ export async function loadFiles(files: File[], unreadableNames: string[] = []): 
 
 /** Builds the same LoadResult from generated data, for visitors without an export. */
 export function loadSample(): LoadResult {
-  return collect({ spotify: readSpotify([{ name: 'Sample data', rows: generateSampleRecords() }], []), apple: null, youtube: null, lastfm: null }, [], [])
+  return collect({ spotify: readSpotify([{ name: tr('Sample data', 'Dados de exemplo'), rows: generateSampleRecords() }], []), apple: null, youtube: null, lastfm: null }, [], [])
 }
 
 async function readFile(file: File, warnings: string[], activity: PlayActivityBudget, scrobbles: PlayActivityBudget): Promise<Found> {
@@ -188,7 +192,7 @@ async function readFile(file: File, warnings: string[], activity: PlayActivityBu
   // A large file that could never have held history gets the warning below like any other, not a report of history going missing
   const couldHoldHistory = appleKind !== null || lower.endsWith('.zip') || (isJson && !isVideo)
   if (couldHoldHistory && file.size > (appleKind === 'playActivity' ? PLAY_ACTIVITY_LIMITS.bytes : MAX_FILE_BYTES)) {
-    return failed(`${file.name}: skipped (too large to open safely in the browser)`, warnings, appleKind !== null)
+    return failed(tr(`${file.name}: skipped (too large to open safely in the browser)`, `${file.name}: ignorado (grande demais para abrir com segurança no navegador)`), warnings, appleKind !== null)
   }
 
   if (lower.endsWith('.zip')) {
@@ -198,11 +202,11 @@ async function readFile(file: File, warnings: string[], activity: PlayActivityBu
     } catch (err) {
       // A file the browser can't read isn't a bad zip; loadFiles explains that one
       if (isReadError(err)) throw err
-      return failed(`${file.name}: couldn't open this zip file`, warnings)
+      return failed(tr(`${file.name}: couldn't open this zip file`, `${file.name}: não deu para abrir este arquivo zip`), warnings)
     }
     const inside = await readZip(zip, warnings, 0, { entries: MAX_ENTRIES, archives: MAX_NESTED_ZIPS }, activity)
     if (inside.spotify.length === 0 && inside.apple.length === 0 && inside.youtube.length === 0 && inside.failures.length === 0) {
-      warnings.push(`${file.name}: no streaming history files found inside`)
+      warnings.push(tr(`${file.name}: no streaming history files found inside`, `${file.name}: nenhum arquivo de histórico encontrado dentro`))
     }
     return inside
   }
@@ -215,7 +219,7 @@ async function readFile(file: File, warnings: string[], activity: PlayActivityBu
 
   if (isJson) {
     if (isVideo) {
-      warnings.push(`${file.name}: skipped (video history isn't supported yet)`)
+      warnings.push(tr(`${file.name}: skipped (video history isn't supported yet)`, `${file.name}: ignorado (histórico de vídeos ainda não é suportado)`))
       return found
     }
     return jsonFile(file.name, await file.text(), warnings)
@@ -224,11 +228,16 @@ async function readFile(file: File, warnings: string[], activity: PlayActivityBu
   if (lower.endsWith('.csv')) return readLastfmFile(file, warnings, scrobbles)
 
   if (isYoutubeHtmlHistory(file.name)) {
-    warnings.push(`${file.name}: skipped (this is YouTube history saved as HTML; in Google Takeout, set the history format to JSON and export again)`)
+    warnings.push(
+      tr(
+        `${file.name}: skipped (this is YouTube history saved as HTML; in Google Takeout, set the history format to JSON and export again)`,
+        `${file.name}: ignorado (este é o histórico do YouTube salvo em HTML; no Google Takeout, escolha o formato JSON para o histórico e exporte de novo)`,
+      ),
+    )
     return found
   }
 
-  warnings.push(`${file.name}: skipped (not a .zip or .json file)`)
+  warnings.push(tr(`${file.name}: skipped (not a .zip or .json file)`, `${file.name}: ignorado (não é um arquivo .zip nem .json)`))
   return found
 }
 
@@ -239,16 +248,21 @@ async function readFile(file: File, warnings: string[], activity: PlayActivityBu
  * and anything else is left alone.
  */
 export async function readLastfmFile(file: File, warnings: string[], budget: PlayActivityBudget): Promise<Found> {
-  const { looksLikeLastfm, lastfmReader } = await import('./lastfm')
+  const { hasLastfmHeader, looksLikeLastfm, lastfmReader } = await import('./lastfm')
   const head = await file.slice(0, LASTFM_SNIFF_BYTES).text()
   if (!looksLikeLastfm(head, file.size <= LASTFM_SNIFF_BYTES)) {
     // Without Apple in its name it's more likely someone's scrobbles in another format, so that gets what to look for
-    const reason = /apple/i.test(file.name) ? 'not one of Apple Music’s history files' : 'not a history file; a Last.fm export has four columns and no header'
-    warnings.push(`${file.name}: skipped (${reason})`)
+    const reason = /apple/i.test(file.name)
+      ? tr('not one of Apple Music’s history files', 'não é um dos arquivos de histórico do Apple Music')
+      : tr(
+          'not a history file; a Last.fm export has artist, album, track and time columns, with no header or with uts, utc_time, artist, album and track in it',
+          'não é um arquivo de histórico; um arquivo do Last.fm tem colunas de artista, álbum, faixa e horário, sem cabeçalho ou com uts, utc_time, artist, album e track nele',
+        )
+    warnings.push(tr(`${file.name}: skipped (${reason})`, `${file.name}: ignorado (${reason})`))
     return nothing()
   }
 
-  const reader = lastfmReader()
+  const reader = lastfmReader(hasLastfmHeader(head))
   const tooLarge = new Error('too large')
   let counted = 0
   try {
@@ -261,7 +275,7 @@ export async function readLastfmFile(file: File, warnings: string[], budget: Pla
     })
   } catch (err) {
     if (err !== tooLarge) throw err
-    return failed(`${file.name}: skipped (too large to open safely in the browser)`, warnings)
+    return failed(tr(`${file.name}: skipped (too large to open safely in the browser)`, `${file.name}: ignorado (grande demais para abrir com segurança no navegador)`), warnings)
   }
   return { ...nothing(), lastfm: [{ name: file.name, ...reader.end() }] }
 }
@@ -285,7 +299,7 @@ async function readZip(zip: JSZip, warnings: string[], depth: number, budget: Zi
     const size = (e as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize
     const limit = kind === 'playActivity' ? PLAY_ACTIVITY_LIMITS.bytes : archive ? MAX_FILE_BYTES : MAX_ENTRY_BYTES
     if (typeof size === 'number' && size > limit) {
-      const skipped = failed(`${baseName(e.name)}: skipped (unusually large once unzipped)`, warnings, kind !== 'spotify' && kind !== 'youtube')
+      const skipped = failed(tr(`${baseName(e.name)}: skipped (unusually large once unzipped)`, `${baseName(e.name)}: ignorado (grande demais depois de descompactado)`), warnings, kind !== 'spotify' && kind !== 'youtube')
       found.failures.push(...skipped.failures)
       found.appleSkipped ||= skipped.appleSkipped
       continue
@@ -305,19 +319,19 @@ async function readZip(zip: JSZip, warnings: string[], depth: number, budget: Zi
         if (kind) return { ...nothing(), apple: [{ kind, name, text: await e.async('string') }] }
 
         const bytes = await e.async('uint8array')
-        if (bytes.byteLength > MAX_FILE_BYTES) return failed(`${name}: skipped (unusually large once unzipped)`, warnings, true)
+        if (bytes.byteLength > MAX_FILE_BYTES) return failed(tr(`${name}: skipped (unusually large once unzipped)`, `${name}: ignorado (grande demais depois de descompactado)`), warnings, true)
         let inner: JSZip
         try {
           inner = await JSZip.loadAsync(bytes)
         } catch {
-          return failed(`${name}: couldn't open this zip file`, warnings)
+          return failed(tr(`${name}: couldn't open this zip file`, `${name}: não deu para abrir este arquivo zip`), warnings)
         }
         return await readZip(inner, warnings, depth + 1, budget, activity)
       } catch (err) {
         // A bug or a failed import, not a bad entry: the page's own error reports it as it is
         if (err instanceof TypeError) throw err
         // The zip's already in memory, so the browser isn't what stopped this. The other entries are still good.
-        return failed(`${name}: couldn't be unzipped, so the zip may be damaged. Try downloading it again`, warnings, !isHistoryFileName(e.name) && !isYoutubeHistoryPath(e.name))
+        return failed(tr(`${name}: couldn't be unzipped, so the zip may be damaged. Try downloading it again`, `${name}: não deu para descompactar, então o zip pode estar danificado. Tente baixar de novo`), warnings, !isHistoryFileName(e.name) && !isYoutubeHistoryPath(e.name))
       }
     }),
   )
@@ -350,7 +364,7 @@ export async function readPlayActivity(name: string, stream: TextStream, warning
     })
   } catch (err) {
     if (err !== tooLarge) throw err
-    return failed(`${name}: skipped (too large to open safely in the browser)`, warnings, true)
+    return failed(tr(`${name}: skipped (too large to open safely in the browser)`, `${name}: ignorado (grande demais para abrir com segurança no navegador)`), warnings, true)
   }
   return { ...nothing(), apple: [{ kind: 'playActivity', name, activity: reader.end() }] }
 }
@@ -412,13 +426,13 @@ async function jsonFile(name: string, text: string, warnings: string[]): Promise
   try {
     rows = JSON.parse(text)
   } catch {
-    return failed(`${name}: isn't valid JSON`, warnings)
+    return failed(tr(`${name}: isn't valid JSON`, `${name}: não é um JSON válido`), warnings)
   }
   const first: unknown = Array.isArray(rows) ? rows[0] : null
   if (typeof first === 'object' && first !== null && 'header' in first && 'time' in first) {
     const { looksLikeYoutubeHistory, readYoutubeHistory } = await import('./youtube')
     if (looksLikeYoutubeHistory(rows)) return { ...nothing(), youtube: [readYoutubeHistory(name, rows as unknown[])] }
-    warnings.push(`${name}: skipped (Google activity with no YouTube Music in it)`)
+    warnings.push(tr(`${name}: skipped (Google activity with no YouTube Music in it)`, `${name}: ignorado (atividade do Google sem nada do YouTube Music)`))
     return nothing()
   }
   return { ...nothing(), spotify: [{ name, rows }] }
@@ -428,7 +442,7 @@ function spotifyFile(name: string, text: string, warnings: string[]): Found {
   try {
     return { ...nothing(), spotify: [{ name, rows: JSON.parse(text) }] }
   } catch {
-    return failed(`${name}: isn't valid JSON`, warnings)
+    return failed(tr(`${name}: isn't valid JSON`, `${name}: não é um JSON válido`), warnings)
   }
 }
 
@@ -440,17 +454,20 @@ function readSpotify(batches: Batch[], warnings: string[]): Part {
 
   for (const { name, rows } of batches) {
     if (!Array.isArray(rows)) {
-      warnings.push(`${name}: doesn't look like a streaming history file`)
+      warnings.push(tr(`${name}: doesn't look like a streaming history file`, `${name}: não parece um arquivo de histórico`))
       continue
     }
     if (rows.length > 0 && isBasicHistoryRecord(rows[0])) {
       warnings.push(
-        `${name}: this is the basic "Account data" history, which is missing the detail this app needs. Request "Extended streaming history" instead.`,
+        tr(
+          `${name}: this is the basic "Account data" history, which is missing the detail this app needs. Request "Extended streaming history" instead.`,
+          `${name}: este é o histórico básico de "Dados da conta", que não tem o detalhe de que este app precisa. Peça o "Histórico de streaming estendido".`,
+        ),
       )
       continue
     }
     if (rows.length > 0 && !isStreamRecord(rows[0])) {
-      warnings.push(`${name}: doesn't look like a streaming history file`)
+      warnings.push(tr(`${name}: doesn't look like a streaming history file`, `${name}: não parece um arquivo de histórico`))
       continue
     }
 

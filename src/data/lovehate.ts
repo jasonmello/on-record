@@ -1,4 +1,5 @@
 import { formatNumber } from '../lib/format'
+import { tr } from '../lib/i18n'
 import type { Play } from '../types'
 import { isSkip, trackKey } from './stats'
 
@@ -124,13 +125,21 @@ export function formatSkipTime(ms: number): string {
 
 /** The sentence under the most loved song */
 export function lovedFact(s: SongTally): string {
-  return `You let it play ${formatNumber(s.kept)} of ${formatNumber(s.starts)} times.`
+  return tr(
+    `You let it play ${formatNumber(s.kept)} of ${formatNumber(s.starts)} times.`,
+    `Você deixou tocar ${formatNumber(s.kept)} de ${formatNumber(s.starts)} vezes.`,
+  )
 }
 
 /** The sentence under the most skipped song */
 export function hatedFact(s: SongTally): string {
   const ms = s.skipMedianMs
   // A median, so "typically" rather than "usually": half the skips come sooner, half later
-  const when = ms === null ? '' : ms < 1000 ? ', typically within a second' : `, typically ${formatSkipTime(ms)} in`
-  return `Skipped ${formatNumber(s.skips)} of ${formatNumber(s.starts)} times${when}.`
+  const when =
+    ms === null
+      ? ''
+      : ms < 1000
+        ? tr(', typically within a second', ', em geral em menos de um segundo')
+        : tr(`, typically ${formatSkipTime(ms)} in`, `, em geral depois de ${formatSkipTime(ms)}`)
+  return tr(`Skipped ${formatNumber(s.skips)} of ${formatNumber(s.starts)} times${when}.`, `Pulada ${formatNumber(s.skips)} de ${formatNumber(s.starts)} vezes${when}.`)
 }

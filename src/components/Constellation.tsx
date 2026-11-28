@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { GraphLink, GraphNode } from '../data/insights'
 import { formatDuration, formatNumber } from '../lib/format'
+import { tr } from '../lib/i18n'
 import { useSize, useWidth } from '../lib/hooks'
 import { isHover } from '../lib/pointer'
 import { mulberry32 } from '../lib/random'
@@ -34,7 +35,7 @@ const REACH = 30
 function nameList(names: string[]): ReactNode {
   return names.map((name, i) => (
     <span key={name}>
-      {i > 0 && (i === names.length - 1 ? ' and ' : ', ')}
+      {i > 0 && (i === names.length - 1 ? tr(' and ', ' e ') : ', ')}
       <em>{name}</em>
     </span>
   ))
@@ -205,7 +206,7 @@ export function Constellation({ nodes: allNodes, links: allLinks, colors, onPost
         width={width}
         height={height}
         role="img"
-        aria-label="Network of your top artists, linked by what you play back to back"
+        aria-label={tr('Network of your top artists, linked by what you play back to back', 'Rede dos seus artistas mais ouvidos, ligados pelo que você ouve um depois do outro')}
         onClick={(e) => {
           if (card) {
             const r = e.currentTarget.getBoundingClientRect()
@@ -295,19 +296,28 @@ export function Constellation({ nodes: allNodes, links: allLinks, colors, onPost
         {sky}
         {zoomed && (
           <button type="button" className="constellation__reset" onClick={zoom.reset}>
-            Reset
+            {tr('Reset', 'Voltar')}
           </button>
         )}
         <p className="constellation__caption" aria-live="polite">
           {shown ? (
             <>
               <em className="constellation__who">{shown}</em>,{' '}
-              {activeLinks.length ? <>often next to {nameList(activeLinks.slice(0, 2).map((l) => l.other))}.</> : 'rarely played next to your other favorites.'}
+              {activeLinks.length ? (
+                <>
+                  {tr('often next to', 'muitas vezes junto de')} {nameList(activeLinks.slice(0, 2).map((l) => l.other))}.
+                </>
+              ) : (
+                tr('rarely played next to your other favorites.', 'quase nunca tocado junto dos seus outros favoritos.')
+              )}
             </>
           ) : tightest ? (
-            <>Most often back to back: {nameList([tightest.source, tightest.target])}, {formatNumber(tightest.count)} times.</>
+            <>
+              {tr('Most often back to back:', 'Mais vezes em sequência:')} {nameList([tightest.source, tightest.target])}, {formatNumber(tightest.count)}{' '}
+              {tr('times', 'vezes')}.
+            </>
           ) : (
-            'None of these artists come up back to back often enough to join.'
+            tr('None of these artists come up back to back often enough to join.', 'Nenhum desses artistas aparece em sequência vezes o bastante para se ligar.')
           )}
         </p>
       </div>
@@ -325,33 +335,35 @@ export function Constellation({ nodes: allNodes, links: allLinks, colors, onPost
             <strong>{shown}</strong>
             {activeLinks.length ? (
               <span>
-                Most often played back to back with{' '}
+                {tr('Most often played back to back with', 'Mais vezes tocado em sequência com')}{' '}
                 {activeLinks.slice(0, 3).map((l, i) => (
                   <span key={l.other}>
-                    {i > 0 && (i === Math.min(activeLinks.length, 3) - 1 ? ' and ' : ', ')}
+                    {i > 0 && (i === Math.min(activeLinks.length, 3) - 1 ? tr(' and ', ' e ') : ', ')}
                     <em>{l.other}</em> ({formatNumber(l.count)}×)
                   </span>
                 ))}
                 .
                 {unnamed.length > 0 && (
                   <>
-                    {' '}Also linked: {unnamed.map((l) => l.other).join(', ')}.
+                    {' '}
+                    {tr('Also linked:', 'Também ligados:')} {unnamed.map((l) => l.other).join(', ')}.
                   </>
                 )}
               </span>
             ) : (
-              <span>A lone star: rarely played next to your other favorites.</span>
+              <span>{tr('A lone star: rarely played next to your other favorites.', 'Uma estrela solitária: quase nunca tocada junto dos seus outros favoritos.')}</span>
             )}
           </>
         ) : (
           <span className="muted">
-            Bigger stars got more of your time. {narrow ? 'Tap a star.' : 'Hover a star, click to keep it.'}
+            {tr('Bigger stars got more of your time.', 'Estrelas maiores levaram mais do seu tempo.')}{' '}
+            {narrow ? tr('Tap a star.', 'Toque numa estrela.') : tr('Hover a star, click to keep it.', 'Passe o mouse numa estrela e clique para fixar.')}
           </span>
         )}
         </div>
         {onPoster && (
           <button type="button" className="button button--ghost button--small" onClick={onPoster}>
-            Make it a poster →
+            {tr('Make it a poster →', 'Fazer pôster →')}
           </button>
         )}
       </div>
@@ -364,9 +376,9 @@ export function ConstellationTable({ links }: { links: GraphLink[] }) {
     <table>
       <thead>
         <tr>
-          <th>Artist</th>
-          <th>Played next to</th>
-          <th className="num">Times</th>
+          <th>{tr('Artist', 'Artista')}</th>
+          <th>{tr('Played next to', 'Tocado junto de')}</th>
+          <th className="num">{tr('Times', 'Vezes')}</th>
         </tr>
       </thead>
       <tbody>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { fromDayNumber } from '../data/stats'
 import { useCloseOnBack } from '../lib/back'
 import { formatDuration, formatHour, formatLongDate, formatNumber, formatShortDate, formatTime } from '../lib/format'
+import { tr } from '../lib/i18n'
 import { useMediaQuery, useSeen, useSize, useWidth } from '../lib/hooks'
 import { COARSE, useFingerDrag, useHoldDrag } from '../lib/pointer'
 import { InCards } from '../lib/stage'
@@ -395,12 +396,12 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
             {/* The badge needs the room, so "of listening" makes way for it */}
             <span className="deck__stat">
               {formatDuration(model.dayMinutes[ring] * 60_000)}
-              {ring !== biggest && ' of listening'}, {formatNumber(day.plays)} plays
+              {ring !== biggest && tr(' of listening', ' de música')}, {formatNumber(day.plays)} {tr('plays', 'reproduções')}
             </span>
-            {ring === biggest && <span className="deck__badge">Biggest day</span>}
+            {ring === biggest && <span className="deck__badge">{tr('Biggest day', 'Maior dia')}</span>}
           </>
         ) : (
-          'A quiet day: nothing played'
+          tr('A quiet day: nothing played', 'Um dia quieto: nada tocou')
         )}
       </div>
     </>
@@ -430,11 +431,11 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
         </span>
       ) : (
         <span className="deck__track deck__track--quiet">
-          <strong>Nothing playing</strong>
+          <strong>{tr('Nothing playing', 'Nada tocando')}</strong>
           {next && (
             <span>
-              Next, at {formatTime(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, Math.round(model.from[nextArc])))}:{' '}
-              {next.title} by {next.artist}
+              {tr('Next, at', 'Depois, às')} {formatTime(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, Math.round(model.from[nextArc])))}:{' '}
+              {next.title} {tr('by', 'de')} {next.artist}
             </span>
           )}
         </span>
@@ -448,10 +449,10 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
       <p className="deck__top">
         {day.top.length > 0 && (
           <>
-            Mostly{' '}
+            {tr('Mostly', 'Mais ouvidos:')}{' '}
             {day.top.map(([artist], i) => (
               <span key={artist}>
-                {i > 0 && (i === day.top.length - 1 ? ' and ' : ', ')}
+                {i > 0 && (i === day.top.length - 1 ? tr(' and ', ' e ') : ', ')}
                 <b>{artist}</b>
               </span>
             ))}
@@ -460,7 +461,7 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
       </p>
 
       <div className="deck__nav">
-        <button type="button" className="icon-button" aria-label="Previous day" onClick={() => goTo(ring - 1)} disabled={ring <= 0}>
+        <button type="button" className="icon-button" aria-label={tr('Previous day', 'Dia anterior')} onClick={() => goTo(ring - 1)} disabled={ring <= 0}>
           ‹
         </button>
         <input
@@ -469,7 +470,7 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
           min={0}
           max={model.days - 1}
           value={ring}
-          aria-label="Day"
+          aria-label={tr('Day', 'Dia')}
           aria-valuetext={formatLongDate(date)}
           onChange={(e) => goTo(Number(e.target.value))}
           style={{ ['--progress' as string]: `${(ring / Math.max(model.days - 1, 1)) * 100}%` }}
@@ -477,7 +478,7 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
         <button
           type="button"
           className="icon-button"
-          aria-label="Next day"
+          aria-label={tr('Next day', 'Próximo dia')}
           onClick={() => goTo(ring + 1)}
           disabled={ring >= model.days - 1}
         >
@@ -486,10 +487,10 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
       </div>
       <div className="deck__jumps">
         <button type="button" className="chip-button" onClick={() => select({ ring: biggest, minute: null })}>
-          Biggest day
+          {tr('Biggest day', 'Maior dia')}
         </button>
         <button type="button" className="chip-button" onClick={randomDay}>
-          Random day
+          {tr('Random day', 'Dia aleatório')}
         </button>
       </div>
     </>
@@ -506,7 +507,10 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
         ref={canvasRef}
         style={{ width: size, height: size }}
         role="img"
-        aria-label={`Your listening as a vinyl record: ${model.days} grooves, one per day. Use the controls next to it to explore one day at a time.`}
+        aria-label={tr(
+          `Your listening as a vinyl record: ${model.days} grooves, one per day. Use the controls next to it to explore one day at a time.`,
+          `O que você ouviu como um disco de vinil: ${model.days} sulcos, um por dia. Use os controles ao lado para ver um dia de cada vez.`,
+        )}
         onPointerMove={(e) => {
           if (e.pointerType !== 'mouse' || pinned || e.buttons !== 0) return
           setScrubbing(true)
@@ -544,7 +548,7 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
             <span className="scrub-tip__when">
               {formatLongDate(date)}, {formatTime(at)}
             </span>
-            <span className="scrub-tip__what">{playing ? `${playing.title} by ${playing.artist}` : 'Nothing playing'}</span>
+            <span className="scrub-tip__what">{playing ? tr(`${playing.title} by ${playing.artist}`, `${playing.title}, de ${playing.artist}`) : tr('Nothing playing', 'Nada tocando')}</span>
           </div>,
           document.body,
         )}
@@ -562,13 +566,13 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
     )),
     <li key="everyone" className="legend__item legend__item--static">
       <span className="legend__dot" style={{ background: GROOVE }} />
-      Everyone else
+      {tr('Everyone else', 'Todos os outros')}
     </li>,
     ...(hasPodcasts
       ? [
           <li key="podcasts" className="legend__item legend__item--static">
             <span className="legend__dot" style={{ background: PODCAST }} />
-            Podcasts
+            {tr('Podcasts', 'Podcasts')}
           </li>,
         ]
       : []),
@@ -583,23 +587,23 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
               <strong>{formatShortDate(date)}</strong>
               {model.dayMinutes[ring] > 0 ? (
                 <span>
-                  {formatDuration(model.dayMinutes[ring] * 60_000)}, {formatNumber(day.plays)} plays
-                  {ring === biggest && <em> Biggest day</em>}
+                  {formatDuration(model.dayMinutes[ring] * 60_000)}, {formatNumber(day.plays)} {tr('plays', 'reproduções')}
+                  {ring === biggest && <em> {tr('Biggest day', 'Maior dia')}</em>}
                 </span>
               ) : (
-                <span>Nothing played</span>
+                <span>{tr('Nothing played', 'Nada tocou')}</span>
               )}
             </p>
             <div className="vinyl__steps">
-              <StepButton label="Previous day" disabled={ring <= 0} onStep={() => goTo(ring - 1)}>
+              <StepButton label={tr('Previous day', 'Dia anterior')} disabled={ring <= 0} onStep={() => goTo(ring - 1)}>
                 <path d="M15 5l-7 7 7 7" />
               </StepButton>
-              <button type="button" className="vinyl__step" aria-label="A random day" onClick={randomDay}>
+              <button type="button" className="vinyl__step" aria-label={tr('A random day', 'Um dia aleatório')} onClick={randomDay}>
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                   <path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.8 0 3-2 4-4.2M14.4 9.2c.9-1.3 1.9-2.2 3.1-2.2H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />
                 </svg>
               </button>
-              <StepButton label="Next day" disabled={ring >= model.days - 1} onStep={() => goTo(ring + 1)}>
+              <StepButton label={tr('Next day', 'Próximo dia')} disabled={ring >= model.days - 1} onStep={() => goTo(ring + 1)}>
                 <path d="M9 5l7 7-7 7" />
               </StepButton>
             </div>
@@ -611,7 +615,7 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
                 <strong>{playing.title}</strong> {playing.artist}
               </span>
             ) : (
-              <span className="vinyl__track is-quiet">{next ? `Quiet until ${next.title}` : 'Quiet'}</span>
+              <span className="vinyl__track is-quiet">{next ? tr(`Quiet until ${next.title}`, `Silêncio até ${next.title}`) : tr('Quiet', 'Silêncio')}</span>
             )}
           </p>
           {strip}
@@ -621,7 +625,7 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
           {platter}
           {zoomed && (
             <button type="button" className="chip-button vinyl__unzoom" onClick={zoom.reset}>
-              Zoom out
+              {tr('Zoom out', 'Afastar')}
             </button>
           )}
         </div>
@@ -661,17 +665,23 @@ export function Vinyl({ plays, model, slotColors, legend, title, subtitle, onPos
           </div>
         )}
 
-        <ul className="legend" aria-label="Artist colors">
+        <ul className="legend" aria-label={tr('Artist colors', 'Cores dos artistas')}>
           {legendItems}
         </ul>
         <p className="hint">
           {COARSE
-            ? 'Tap a groove to pick a day. Hold and drag on the record to skim, or drag along the strip to move through a day. Pinch to zoom. Tap an artist to light up only their grooves.'
-            : 'Hover the record to preview a day, click to hold it, click away to let go. Zoom in to see single days up close. Tap an artist to light up only their grooves.'}
+            ? tr(
+                'Tap a groove to pick a day. Hold and drag on the record to skim, or drag along the strip to move through a day. Pinch to zoom. Tap an artist to light up only their grooves.',
+                'Toque num sulco para escolher um dia. Segure e arraste no disco para passar rápido, ou arraste pela faixa para percorrer o dia. Faça pinça para dar zoom. Toque num artista para acender só os sulcos dele.',
+              )
+            : tr(
+                'Hover the record to preview a day, click to hold it, click away to let go. Zoom in to see single days up close. Tap an artist to light up only their grooves.',
+                'Passe o mouse no disco para ver um dia, clique para fixar e clique fora para soltar. Dê zoom para ver cada dia de perto. Clique num artista para acender só os sulcos dele.',
+              )}
         </p>
 
         <button type="button" className="button button--ghost" onClick={onPoster}>
-          Make it a poster →
+          {tr('Make it a poster →', 'Fazer pôster →')}
         </button>
       </div>
     </div>
@@ -689,7 +699,7 @@ function Coach({ size, radius }: { size: number; radius: number }) {
       <div className="coach__orbit">
         <span className="coach__finger" style={{ left: size / 2 - 22, top: size / 2 - radius - 22 }} />
       </div>
-      <span className="coach__label">Hold, then drag to skim</span>
+      <span className="coach__label">{tr('Hold, then drag to skim', 'Segure e arraste para passar')}</span>
     </div>
   )
 }
@@ -721,7 +731,7 @@ function DayStrip({ height: h, arcs, model, color, minute, onMinute }: StripProp
         width={w}
         height={h + 20}
         role="img"
-        aria-label="This day's listening from midnight to midnight"
+        aria-label={tr("This day's listening from midnight to midnight", 'O que você ouviu neste dia, de meia-noite a meia-noite')}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
           fromEvent(e)
@@ -884,18 +894,18 @@ function CardLegend({ items }: { items: ReactNode[] }) {
       <ul className="legend legend--card legend-fit__measure" ref={measureRef} aria-hidden="true">
         {items}
       </ul>
-      <ul className="legend legend--card" aria-label="Artist colors">
+      <ul className="legend legend--card" aria-label={tr('Artist colors', 'Cores dos artistas')}>
         {hiddenCount > 0 ? items.slice(0, fit) : items}
         {hiddenCount > 0 && (
           <li>
             <button type="button" className="legend__item legend__more" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? 'Less' : `+${hiddenCount} more`}
+              {open ? tr('Less', 'Menos') : tr(`+${hiddenCount} more`, `+${hiddenCount}`)}
             </button>
           </li>
         )}
       </ul>
       {open && (
-        <ul className="legend legend--card legend-fit__all" aria-label="All artist colors">
+        <ul className="legend legend--card legend-fit__all" aria-label={tr('All artist colors', 'Cores de todos os artistas')}>
           {items}
         </ul>
       )}

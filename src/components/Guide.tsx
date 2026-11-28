@@ -10,49 +10,93 @@ const SPOTIFY = 'guides/spotify-extended-streaming-history/'
 const APPLE = 'guides/apple-music-listening-history/'
 const LASTFM = 'guides/lastfm-scrobbles-csv/'
 const YOUTUBE = 'guides/youtube-music-history/'
+const GET_DATA = 'guides/get-your-data/'
+
+const SPOTIFY_PT = 'pt/guias/historico-estendido-spotify/'
+const APPLE_PT = 'pt/guias/historico-apple-music/'
+const LASTFM_PT = 'pt/guias/scrobbles-lastfm-csv/'
+const YOUTUBE_PT = 'pt/guias/historico-youtube-music/'
+const GET_DATA_PT = 'pt/como-baixar-seus-dados/'
 
 /** A guide's links are relative to its own folder, so the built site still works below a sub-path */
 const FROM_GUIDE = '../../'
+/** The Portuguese guides sit one folder deeper (pt/guias/<slug>/) */
+const FROM_PT_GUIDE = '../../../'
 
-function GuidePage({ home, children }: { home: string; children: ReactNode }) {
+type Lang = 'en' | 'pt'
+
+function GuidePage({ home, lang, children }: { home: string; lang: Lang; children: ReactNode }) {
+  const pt = lang === 'pt'
   return (
     <div className="guide">
       <header className="guide__top">
         <a className="brand" href={home}>
           My Listening Record<span className="brand__dot" aria-hidden="true" />
         </a>
-        <span className="landing__tag">A Spotify, Apple Music, YouTube Music &amp; Last.fm history visualizer</span>
+        <span className="landing__tag">
+          {pt
+            ? 'Visualizador do histórico do Spotify, Apple Music, YouTube Music e Last.fm'
+            : 'A Spotify, Apple Music, YouTube Music & Last.fm history visualizer'}
+        </span>
       </header>
 
       <main>{children}</main>
 
-      <p className="colophon">
-        My Listening Record is open source.{' '}
-        <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
-          See the code on GitHub
-        </a>
-        .
-      </p>
-      <p className="disclaimer">
-        My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
-        Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of Last.fm Ltd.
-      </p>
+      {pt ? (
+        <>
+          <p className="colophon">
+            Orgulhosamente desenvolvido por Jason Mello. O My Listening Record tem código aberto.{' '}
+            <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
+              Veja o código no GitHub
+            </a>
+            .
+          </p>
+          <p className="disclaimer">
+            O My Listening Record é um projeto independente, sem vínculo, apoio ou patrocínio de Spotify AB, Apple Inc., Google LLC ou Last.fm Ltd.
+            Spotify é uma marca da Spotify AB. Apple Music é uma marca da Apple Inc. YouTube Music é uma marca da Google LLC. Last.fm é uma marca da Last.fm Ltd.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="colophon">
+            Proudly developed by Jason Mello. My Listening Record is open source.{' '}
+            <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
+              See the code on GitHub
+            </a>
+            .
+          </p>
+          <p className="disclaimer">
+            My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
+            Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of Last.fm Ltd.
+          </p>
+        </>
+      )}
     </div>
   )
 }
 
 /** Where every guide ends: the app, and the promise that the file stays put */
-function Start({
-  children,
-  shows = 'your eras, your 3 AM artist, the songs you always skip and a poster to share',
-}: {
-  children: ReactNode
-  shows?: string
-}) {
+function Start({ children, lang, shows }: { children: ReactNode; lang: Lang; shows?: string }) {
+  if (lang === 'pt') {
+    const list = shows ?? 'suas eras, seu artista das 3 da manhã, as músicas que você sempre pula e um pôster para compartilhar'
+
+    return (
+      <section className="guide__start" aria-label="Veja seu histórico">
+        <p>
+          <strong>{children}</strong> O My Listening Record prensa cada dia dele em um disco de vinil, com {list}. Ele roda no seu navegador: o
+          arquivo nunca é enviado.
+        </p>
+        <a className="button" href={FROM_PT_GUIDE}>
+          Abrir o My Listening Record
+        </a>
+      </section>
+    )
+  }
+  const list = shows ?? 'your eras, your 3 AM artist, the songs you always skip and a poster to share'
   return (
     <section className="guide__start" aria-label="See your history">
       <p>
-        <strong>{children}</strong> My Listening Record presses every day of it into a vinyl record, with {shows}. It runs in your browser: the file is never
+        <strong>{children}</strong> My Listening Record presses every day of it into a vinyl record, with {list}. It runs in your browser: the file is never
         uploaded.
       </p>
       <a className="button" href={FROM_GUIDE}>
@@ -62,10 +106,41 @@ function Start({
   )
 }
 
+/** The other-language version of a guide, at the top of the article */
+function OtherLanguage({ lang, href }: { lang: Lang; href: string }) {
+  return lang === 'en' ? (
+    <p>
+      <a href={href} hrefLang="pt-BR" lang="pt-BR">
+        Ler em português
+      </a>
+    </p>
+  ) : (
+    <p>
+      <a href={href} hrefLang="en" lang="en">
+        Read in English
+      </a>
+    </p>
+  )
+}
+
+/** The combined tutorial, for people with more than one app */
+function AllYourData({ lang }: { lang: Lang }) {
+  return lang === 'en' ? (
+    <p>
+      Use more than one app? See <a href={`${FROM_GUIDE}${GET_DATA}`}>How to get all your listening data</a>.
+    </p>
+  ) : (
+    <p>
+      Usa mais de um app? Veja <a href={`${FROM_PT_GUIDE}${GET_DATA_PT}`}>Como baixar todos os seus dados</a>.
+    </p>
+  )
+}
+
 export function SpotifyGuide() {
   return (
-    <GuidePage home={FROM_GUIDE}>
+    <GuidePage home={FROM_GUIDE} lang="en">
       <article>
+        <OtherLanguage lang="en" href={`${FROM_GUIDE}${SPOTIFY_PT}`} />
         <h1>
           How to get your Spotify <em>Extended Streaming History</em>
         </h1>
@@ -74,6 +149,7 @@ export function SpotifyGuide() {
           shows you one year of it. The Extended Streaming History export gives you all of it, and anyone can request it
           for free.
         </p>
+        <AllYourData lang="en" />
 
         <h2>Request it</h2>
         <ol>
@@ -145,15 +221,16 @@ export function SpotifyGuide() {
         </p>
       </article>
 
-      <Start>Got your zip?</Start>
+      <Start lang="en">Got your zip?</Start>
     </GuidePage>
   )
 }
 
 export function AppleGuide() {
   return (
-    <GuidePage home={FROM_GUIDE}>
+    <GuidePage home={FROM_GUIDE} lang="en">
       <article>
+        <OtherLanguage lang="en" href={`${FROM_GUIDE}${APPLE_PT}`} />
         <h1>
           How to see your <em>Apple Music listening history</em>
         </h1>
@@ -161,6 +238,7 @@ export function AppleGuide() {
           Apple Music Replay shows your top songs and artists a year at a time. For every play since you started, ask
           Apple for a copy of your data. It’s free, and it takes a few clicks.
         </p>
+        <AllYourData lang="en" />
 
         <h2>Request it</h2>
         <ol>
@@ -238,15 +316,16 @@ export function AppleGuide() {
         </p>
       </article>
 
-      <Start>Got your export?</Start>
+      <Start lang="en">Got your export?</Start>
     </GuidePage>
   )
 }
 
 export function LastfmGuide() {
   return (
-    <GuidePage home={FROM_GUIDE}>
+    <GuidePage home={FROM_GUIDE} lang="en">
       <article>
+        <OtherLanguage lang="en" href={`${FROM_GUIDE}${LASTFM_PT}`} />
         <h1>
           How to export your <em>Last.fm scrobbles</em> to a CSV
         </h1>
@@ -254,6 +333,7 @@ export function LastfmGuide() {
           Last.fm has a record of every song you’ve scrobbled. A free tool called lastfm-to-csv saves all of it as one file.
           It only needs your username, and it takes a few minutes or longer, depending on how much you’ve scrobbled.
         </p>
+        <AllYourData lang="en" />
 
         <h2>Save it</h2>
         <ol>
@@ -303,7 +383,15 @@ export function LastfmGuide() {
             when it started, to the minute and in UTC, like <code>06 Nov 2026, 20:57</code>
           </li>
         </ul>
-        <p>Another tool’s CSV works too, as long as it has the same columns in the same order.</p>
+        <p>
+          Another tool’s CSV works too, as long as it has the same columns in the same order. So does an export with a header
+          row naming <code>uts</code> or <code>utc_time</code>, <code>artist</code>, <code>album</code> and <code>track</code>,
+          like the one from{' '}
+          <a href="https://mainstream.ghan.nl/export.html" target="_blank" rel="noreferrer">
+            mainstream.ghan.nl
+          </a>
+          . Its other columns, such as MusicBrainz ids, are left out.
+        </p>
 
         <h2>What to expect</h2>
         <p>Last.fm records what started and when, and nothing else, so a few things work differently:</p>
@@ -326,15 +414,16 @@ export function LastfmGuide() {
         </p>
       </article>
 
-      <Start shows="your eras, your 3 AM artist and a poster to share">Got your CSV?</Start>
+      <Start lang="en" shows="your eras, your 3 AM artist and a poster to share">Got your CSV?</Start>
     </GuidePage>
   )
 }
 
 export function YoutubeMusicGuide() {
   return (
-    <GuidePage home={FROM_GUIDE}>
+    <GuidePage home={FROM_GUIDE} lang="en">
       <article>
+        <OtherLanguage lang="en" href={`${FROM_GUIDE}${YOUTUBE_PT}`} />
         <h1>
           How to get your <em>YouTube Music history</em>
         </h1>
@@ -342,6 +431,7 @@ export function YoutubeMusicGuide() {
           Google keeps a list of every song you’ve played on YouTube Music, and Google Takeout lets you download it. It
           takes a few minutes to a few hours, and one setting matters: the file has to be JSON.
         </p>
+        <AllYourData lang="en" />
 
         <h2>Request it</h2>
         <ol>
@@ -406,7 +496,385 @@ export function YoutubeMusicGuide() {
         </p>
       </article>
 
-      <Start shows="your eras, your 3 AM artist and a poster to share">Got your Takeout?</Start>
+      <Start lang="en" shows="your eras, your 3 AM artist and a poster to share">Got your Takeout?</Start>
+    </GuidePage>
+  )
+}
+
+export function SpotifyGuidePt() {
+  return (
+    <GuidePage home={FROM_PT_GUIDE} lang="pt">
+      <article>
+        <OtherLanguage lang="pt" href={`${FROM_PT_GUIDE}${SPOTIFY}`} />
+        <h1>
+          Como baixar seu <em>histórico de streaming estendido</em> do Spotify
+        </h1>
+        <p className="guide__intro">
+          O Spotify guarda um registro de cada música, podcast e audiolivro que você ouviu desde que criou a conta. O Wrapped
+          mostra um ano disso. O arquivo do histórico de streaming estendido traz tudo, e qualquer pessoa pode pedir de graça.
+        </p>
+        <AllYourData lang="pt" />
+
+        <h2>Peça o arquivo</h2>
+        <ol>
+          <li>
+            Acesse{' '}
+            <a href="https://www.spotify.com/account/privacy/" target="_blank" rel="noreferrer">
+              spotify.com/account/privacy
+            </a>{' '}
+            e entre na sua conta.
+          </li>
+          <li>
+            Role até a parte de download e marque <strong>Histórico de streaming estendido</strong> (Extended streaming
+            history). Você também pode marcar Dados da conta (Account data), mas não é esse que você quer.
+          </li>
+          <li>Peça os dados e confirme o pedido no e-mail que o Spotify enviar.</li>
+          <li>Espere um segundo e-mail com o link e baixe o zip antes que o link expire.</li>
+        </ol>
+
+        <h2>Quanto tempo leva</h2>
+        <p>
+          O Spotify diz que leva até 30 dias, e muitas vezes chega antes. Peça agora e volte quando o e-mail chegar. Enquanto
+          isso, você pode <a href={FROM_PT_GUIDE}>testar o My Listening Record com audições inventadas</a>.
+        </p>
+
+        <h2>Histórico de streaming estendido ou Dados da conta?</h2>
+        <p>
+          O Spotify oferece dois arquivos com o que você ouviu, e é fácil confundir os dois. <strong>Dados da conta</strong>{' '}
+          chega em poucos dias, mas o histórico de streaming dele cobre só o último ano e diz apenas o que tocou, quando e por
+          quanto tempo. Os arquivos dele se chamam <code>StreamingHistory_music_0.json</code>.
+        </p>
+        <p>
+          <strong>Histórico de streaming estendido</strong> cobre toda a vida da sua conta e, para cada reprodução, também diz
+          por que ela começou e terminou (assim dá para separar uma música pulada de uma ouvida até o fim), se o modo aleatório
+          estava ligado, o álbum e o aparelho. As eras, as taxas de músicas puladas e os relógios de audição precisam desse
+          detalhe, por isso o My Listening Record só lê esse arquivo.
+        </p>
+
+        <h2>O que vem no arquivo</h2>
+        <p>
+          O zip traz uma pasta chamada <code>Spotify Extended Streaming History</code> com um leia-me e uma série de arquivos
+          JSON nomeados por ano, como <code>Streaming_History_Audio_2019-2021_0.json</code>. Alguns também trazem arquivos{' '}
+          <code>Streaming_History_Video</code>, com vídeos. Cada linha dos arquivos de áudio é uma reprodução:
+        </p>
+        <ul>
+          <li>
+            quando parou de tocar (<code>ts</code>, em UTC) e por quanto tempo tocou (<code>ms_played</code>)
+          </li>
+          <li>a faixa, o artista e o álbum, ou o episódio e o programa do podcast, ou o audiolivro e o capítulo</li>
+          <li>
+            por que começou e terminou (<code>reason_start</code>, <code>reason_end</code>) e se foi pulada (
+            <code>skipped</code>)
+          </li>
+          <li>
+            se <code>shuffle</code>, <code>offline</code> ou <code>incognito_mode</code> estavam ligados
+          </li>
+          <li>a plataforma em que tocou e o país onde você estava</li>
+        </ul>
+        <p>
+          Ele também traz seu endereço IP e os dados do aparelho em cada reprodução. O My Listening Record nunca copia esses
+          dados, e nada do arquivo sai do seu aparelho.
+        </p>
+
+        <h2>Veja tudo</h2>
+        <p>
+          Solte o zip na capa do disco na <a href={FROM_PT_GUIDE}>página inicial</a>. Não precisa descompactar antes. Se você
+          veio do Apple Music, solte <a href="../historico-apple-music/">seu arquivo do Apple Music</a> junto e terá
+          uma linha do tempo só.
+        </p>
+      </article>
+
+      <Start lang="pt">Já tem seu zip?</Start>
+    </GuidePage>
+  )
+}
+
+export function AppleGuidePt() {
+  return (
+    <GuidePage home={FROM_PT_GUIDE} lang="pt">
+      <article>
+        <OtherLanguage lang="pt" href={`${FROM_PT_GUIDE}${APPLE}`} />
+        <h1>
+          Como ver seu <em>histórico do Apple Music</em>
+        </h1>
+        <p className="guide__intro">
+          O Apple Music Replay mostra suas músicas e artistas mais ouvidos ano a ano. Para ver cada reprodução desde o começo,
+          peça à Apple uma cópia dos seus dados. É de graça e leva poucos cliques.
+        </p>
+        <AllYourData lang="pt" />
+
+        <h2>Peça o arquivo</h2>
+        <ol>
+          <li>
+            Acesse{' '}
+            <a href="https://privacy.apple.com/" target="_blank" rel="noreferrer">
+              privacy.apple.com
+            </a>{' '}
+            e entre com sua Conta Apple.
+          </li>
+          <li>
+            Escolha <strong>Solicitar uma cópia dos seus dados</strong> (Request a copy of your data).
+          </li>
+          <li>
+            Marque <strong>Apple Media Services information</strong> e mais nada, depois continue. O resto do arquivo não é
+            sobre música, e deixar isso de fora mantém o download pequeno.
+          </li>
+          <li>Quando a Apple pedir um tamanho de arquivo, escolha o maior, para o arquivo vir em menos partes.</li>
+          <li>Conclua o pedido e espere o e-mail avisando que está pronto.</li>
+        </ol>
+
+        <h2>Quanto tempo leva</h2>
+        <p>
+          A Apple diz que leva até uma semana. Enquanto espera, você pode{' '}
+          <a href={FROM_PT_GUIDE}>testar o My Listening Record com audições inventadas</a>.
+        </p>
+
+        <h2>Baixe todas as partes</h2>
+        <p>
+          Arquivos grandes vêm em vários zips. Baixe todos: suas reproduções podem estar espalhadas pelas partes. Dentro deles
+          há outro zip, <code>Apple_Media_Services.zip</code>, e dentro dele estão os arquivos do Apple Music.
+        </p>
+
+        <h2>O que vem no arquivo</h2>
+        <p>Cinco arquivos guardam seu histórico do Apple Music:</p>
+        <ul>
+          <li>
+            <code>Apple Music Play Activity.csv</code>: uma linha para cada vez que algo tocou, com quando começou e terminou,
+            por quanto tempo tocou, a música e o álbum, por que parou (terminou, foi pulada, foi pausada), o aparelho e, nas
+            linhas mais novas, se o modo aleatório estava ligado
+          </li>
+          <li>
+            <code>Apple Music - Play History Daily Tracks.csv</code>, <code>Apple Music - Recently Played Tracks.csv</code>{' '}
+            e <code>Apple Music - Track Play History.csv</code>: históricos mais curtos que dão o nome de cada música como
+            “Artista - Título”
+          </li>
+          <li>
+            <code>Apple Music Library Tracks.json</code>: as músicas da sua biblioteca, com o artista e o álbum
+          </li>
+        </ul>
+        <p>
+          O resto do arquivo guarda coisas como compras e atividade do Apple Pay. O My Listening Record abre só os arquivos
+          acima, e nada neles sai do seu aparelho.
+        </p>
+
+        <h2>O que esperar</h2>
+        <p>O arquivo da Apple registra menos que o do Spotify, então algumas coisas funcionam de outro jeito:</p>
+        <ul>
+          <li>
+            A atividade de reprodução não diz o artista. O My Listening Record descobre comparando a música com os outros
+            arquivos e conta as músicas que não consegue encontrar.
+          </li>
+          <li>
+            A Apple grava uma linha nova sempre que você pausa ou avança a música. Partes da mesma música tocadas perto umas
+            das outras voltam a ser uma reprodução só.
+          </li>
+          <li>Podcasts não vêm no arquivo do Apple Music, e as reproduções mais antigas não dizem se o modo aleatório estava ligado.</li>
+        </ul>
+
+        <h2>Veja tudo</h2>
+        <p>
+          Solte todos os zips na capa do disco na <a href={FROM_PT_GUIDE}>página inicial</a>. A pasta que sai deles
+          descompactados, ou só os arquivos do Apple Music, também funcionam. Se você veio do Spotify, solte{' '}
+          <a href="../historico-estendido-spotify/">seu arquivo do Spotify</a> junto e terá uma linha do tempo só.
+        </p>
+      </article>
+
+      <Start lang="pt">Já tem seu arquivo?</Start>
+    </GuidePage>
+  )
+}
+
+export function LastfmGuidePt() {
+  return (
+    <GuidePage home={FROM_PT_GUIDE} lang="pt">
+      <article>
+        <OtherLanguage lang="pt" href={`${FROM_PT_GUIDE}${LASTFM}`} />
+        <h1>
+          Como exportar seus <em>scrobbles do Last.fm</em> para CSV
+        </h1>
+        <p className="guide__intro">
+          O Last.fm tem um registro de cada música que você já scrobblou. Uma ferramenta grátis chamada lastfm-to-csv salva
+          tudo em um arquivo só. Ela só precisa do seu nome de usuário e leva alguns minutos, ou mais, dependendo de quanto
+          você já scrobblou.
+        </p>
+        <AllYourData lang="pt" />
+
+        <h2>Salve o arquivo</h2>
+        <ol>
+          <li>
+            Nas configurações de privacidade do Last.fm, confira se <strong>Hide recent listening information</strong> está
+            desligado. A ferramenta não consegue ler seus scrobbles enquanto essa opção estiver ligada.
+          </li>
+          <li>
+            Acesse o{' '}
+            <a href="https://benjaminbenben.com/lastfm-to-csv/" target="_blank" rel="noreferrer">
+              lastfm-to-csv
+            </a>
+            , digite seu nome de usuário do Last.fm e escolha <strong>Fetch tracks</strong>.
+          </li>
+          <li>
+            Deixe a aba aberta até aparecer <strong>finished</strong>.
+          </li>
+          <li>
+            Escolha <strong>Save</strong>. O arquivo leva o nome do seu usuário, como <code>seunome.csv</code>.
+          </li>
+        </ol>
+        <p>
+          O lastfm-to-csv é feito por outra pessoa, não pelo My Listening Record. Ele nunca pede sua senha, porque lê o que seu
+          perfil do Last.fm já mostra.
+        </p>
+
+        <h2>Confira se veio tudo</h2>
+        <p>
+          O botão Save funciona enquanto a ferramenta ainda está buscando, e aí você fica só com parte do histórico. Se aparecer
+          um aviso vermelho de <strong>errors</strong>, faltam 200 scrobbles para cada erro. Busque de novo e, se os erros
+          voltarem, abra <strong>Settings</strong> nessa página e defina um intervalo entre os pedidos (request delay).
+        </p>
+        <p>
+          Para conferir o arquivo, compare o número de scrobbles no seu perfil do Last.fm com o total de reproduções no Encarte
+          do seu disco, com Todo o período escolhido. Os dois devem ficar próximos, mas repetições de uma música no mesmo minuto
+          ficam de fora até você ligar Mostrar todos os scrobbles. Um número de linhas que seja múltiplo exato de 200 é sinal de
+          que a última página nunca chegou.
+        </p>
+
+        <h2>O que vem no arquivo</h2>
+        <p>Cada linha é um scrobble, com quatro colunas e sem cabeçalho:</p>
+        <ul>
+          <li>o artista</li>
+          <li>o álbum, que pode estar vazio</li>
+          <li>a faixa</li>
+          <li>
+            quando começou, até o minuto e em UTC, como <code>06 Nov 2026, 20:57</code>
+          </li>
+        </ul>
+        <p>
+          O CSV de outra ferramenta também funciona, desde que tenha as mesmas colunas na mesma ordem. Também funciona um
+          arquivo com uma linha de cabeçalho com <code>uts</code> ou <code>utc_time</code>, <code>artist</code>,{' '}
+          <code>album</code> e <code>track</code>, como o do{' '}
+          <a href="https://mainstream.ghan.nl/export.html" target="_blank" rel="noreferrer">
+            mainstream.ghan.nl
+          </a>
+          . As outras colunas dele, como os ids do MusicBrainz, ficam de fora.
+        </p>
+
+        <h2>O que esperar</h2>
+        <p>O Last.fm registra o que começou a tocar e quando, e nada mais, então algumas coisas funcionam de outro jeito:</p>
+        <ul>
+          <li>
+            As horas são estimadas. O My Listening Record calcula a duração de cada música pelo tempo entre os scrobbles, e
+            avisa isso na página.
+          </li>
+          <li>
+            Músicas puladas não são registradas, então Amor / Ódio e as taxas de músicas puladas ficam desligados em vez de
+            mostrar um número inventado.
+          </li>
+          <li>Modo aleatório e aparelhos também não são registrados, nem podcasts.</li>
+        </ul>
+
+        <h2>Veja tudo</h2>
+        <p>
+          Solte o <code>.csv</code> na capa do disco na <a href={FROM_PT_GUIDE}>página inicial</a>. Não coloque dentro de um
+          zip nem de uma pasta: neles o app só procura arquivos do Spotify, Apple Music e YouTube Music. Se você também tiver{' '}
+          <a href="../historico-estendido-spotify/">seu arquivo do Spotify</a> ou{' '}
+          <a href="../historico-apple-music/">seu arquivo do Apple Music</a>, solte junto. Nos dias que eles cobrem, as
+          reproduções deles substituem as do Last.fm, porque registram mais.
+        </p>
+      </article>
+
+      <Start lang="pt" shows="suas eras, seu artista das 3 da manhã e um pôster para compartilhar">
+        Já tem seu CSV?
+      </Start>
+    </GuidePage>
+  )
+}
+
+export function YoutubeMusicGuidePt() {
+  return (
+    <GuidePage home={FROM_PT_GUIDE} lang="pt">
+      <article>
+        <OtherLanguage lang="pt" href={`${FROM_PT_GUIDE}${YOUTUBE}`} />
+        <h1>
+          Como baixar seu <em>histórico do YouTube Music</em>
+        </h1>
+        <p className="guide__intro">
+          O Google guarda uma lista de cada música que você ouviu no YouTube Music, e o Google Takeout deixa você baixar essa
+          lista. Leva de alguns minutos a algumas horas, e uma configuração importa: o arquivo tem que ser JSON.
+        </p>
+        <AllYourData lang="pt" />
+
+        <h2>Peça o arquivo</h2>
+        <ol>
+          <li>
+            Acesse{' '}
+            <a href="https://takeout.google.com/" target="_blank" rel="noreferrer">
+              takeout.google.com
+            </a>{' '}
+            e entre com a conta do Google que você usa no YouTube Music.
+          </li>
+          <li>
+            Escolha <strong>Desmarcar tudo</strong> (Deselect all) e marque <strong>YouTube e YouTube Music</strong> (YouTube
+            and YouTube Music), perto do fim da lista.
+          </li>
+          <li>
+            Escolha <strong>Vários formatos</strong> (Multiple formats) e mude <strong>histórico</strong> (history) para{' '}
+            <strong>JSON</strong>. O Google escolhe HTML se você não mudar, e a página HTML não pode ser lida.
+          </li>
+          <li>
+            Escolha <strong>Todos os dados do YouTube incluídos</strong> (All YouTube data included) e deixe só{' '}
+            <strong>histórico</strong>. Seus vídeos e outros dados deixariam o download muito maior e não são usados.
+          </li>
+          <li>
+            Escolha <strong>Próxima etapa</strong> (Next step), mantenha <strong>Exportar uma vez</strong> (Export once) e{' '}
+            <strong>.zip</strong>, e crie a exportação.
+          </li>
+          <li>Espere o e-mail do Google e baixe o zip.</li>
+        </ol>
+
+        <h2>O que vem no arquivo</h2>
+        <p>
+          O zip traz uma pasta com o nome do YouTube e, dentro dela, seu histórico de visualização, com o nome no idioma da sua
+          conta (<code>watch-history.json</code> em inglês, <code>histórico-de-visualização.json</code> em português). Ele
+          lista tudo o que você tocou no YouTube e no YouTube Music:
+        </p>
+        <ul>
+          <li>a música, pelo título do vídeo</li>
+          <li>o artista, pelo canal (o canal “- Tópico” de um artista dá só o nome do artista)</li>
+          <li>quando começou, até o segundo</li>
+        </ul>
+        <p>
+          Só as reproduções do YouTube Music são usadas. Vídeos comuns do YouTube e anúncios ficam de fora, e nada mais no zip é
+          aberto.
+        </p>
+
+        <h2>O que esperar</h2>
+        <p>O YouTube Music registra o que começou a tocar e quando, e nada mais, então algumas coisas funcionam de outro jeito:</p>
+        <ul>
+          <li>
+            As horas são estimadas. O My Listening Record calcula a duração de cada música pelo tempo até a próxima começar, e
+            avisa isso na página.
+          </li>
+          <li>
+            Músicas puladas não são registradas, então Amor / Ódio e as taxas de músicas puladas ficam desligados em vez de
+            mostrar um número inventado.
+          </li>
+          <li>Álbuns, modo aleatório e aparelhos também não são registrados.</li>
+          <li>Um vídeo que foi removido não tem mais título, então ele é contado em Detalhes do carregamento e fica de fora.</li>
+        </ul>
+
+        <h2>Veja tudo</h2>
+        <p>
+          Solte o zip, ou só o arquivo JSON, na capa do disco na <a href={FROM_PT_GUIDE}>página inicial</a>. Se você também
+          tiver <a href="../historico-estendido-spotify/">seu arquivo do Spotify</a>,{' '}
+          <a href="../historico-apple-music/">seu arquivo do Apple Music</a> ou{' '}
+          <a href="../scrobbles-lastfm-csv/">seus scrobbles do Last.fm</a>, solte junto: o disco mostra todos juntos, e o
+          seletor de apps mostra cada um separado. Num dia que o Spotify ou o Apple Music cobrem, a visão combinada fica com as
+          reproduções deles, porque eles registram quanto tempo cada música tocou de verdade.
+        </p>
+      </article>
+
+      <Start lang="pt" shows="suas eras, seu artista das 3 da manhã e um pôster para compartilhar">
+        Já tem seu Takeout?
+      </Start>
     </GuidePage>
   )
 }
@@ -417,7 +885,7 @@ export function YoutubeMusicGuide() {
  */
 export function NotFound() {
   return (
-    <GuidePage home="/">
+    <GuidePage home="/" lang="en">
       <h1>
         Nothing’s pressed <em>here.</em>
       </h1>
@@ -442,6 +910,24 @@ export function NotFound() {
           <a href={`/${LASTFM}`}>How to export your Last.fm scrobbles to a CSV</a>
         </li>
       </ul>
+      <div lang="pt-BR">
+        <h2>Esperando seus dados?</h2>
+        <p>Esta página não existe. Os guias em português explicam como baixar seu histórico:</p>
+        <ul>
+          <li>
+            <a href={`/${SPOTIFY_PT}`}>Como baixar seu histórico de streaming estendido do Spotify</a>
+          </li>
+          <li>
+            <a href={`/${APPLE_PT}`}>Como ver seu histórico do Apple Music</a>
+          </li>
+          <li>
+            <a href={`/${YOUTUBE_PT}`}>Como baixar seu histórico do YouTube Music</a>
+          </li>
+          <li>
+            <a href={`/${LASTFM_PT}`}>Como exportar seus scrobbles do Last.fm para CSV</a>
+          </li>
+        </ul>
+      </div>
     </GuidePage>
   )
 }
