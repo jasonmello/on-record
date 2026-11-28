@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Colophon } from './Colophon'
 
 /*
  * The guides and the 404 page. They're rendered to HTML at build time (see vite.config.ts) and
@@ -44,13 +45,7 @@ function GuidePage({ home, lang, children }: { home: string; lang: Lang; childre
 
       {pt ? (
         <>
-          <p className="colophon">
-            Orgulhosamente desenvolvido por Jason Mello. O My Listening Record tem código aberto.{' '}
-            <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
-              Veja o código no GitHub
-            </a>
-            .
-          </p>
+          <Colophon pt />
           <p className="disclaimer">
             O My Listening Record é um projeto independente, sem vínculo, apoio ou patrocínio de Spotify AB, Apple Inc., Google LLC ou Last.fm Ltd.
             Spotify é uma marca da Spotify AB. Apple Music é uma marca da Apple Inc. YouTube Music é uma marca da Google LLC. Last.fm é uma marca da Last.fm Ltd.
@@ -58,13 +53,7 @@ function GuidePage({ home, lang, children }: { home: string; lang: Lang; childre
         </>
       ) : (
         <>
-          <p className="colophon">
-            Proudly developed by Jason Mello. My Listening Record is open source.{' '}
-            <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
-              See the code on GitHub
-            </a>
-            .
-          </p>
+          <Colophon pt={false} />
           <p className="disclaimer">
             My Listening Record is an independent project, not affiliated with, endorsed by or sponsored by Spotify AB, Apple Inc., Google LLC or Last.fm Ltd.
             Spotify is a trademark of Spotify AB. Apple Music is a trademark of Apple Inc. YouTube Music is a trademark of Google LLC. Last.fm is a trademark of Last.fm Ltd.

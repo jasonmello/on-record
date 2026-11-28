@@ -8,3 +8,6 @@ export const TUTORIAL: Record<Locale, string> = { en: 'guides/get-your-data/', p
  * came from; the HTML pages, sitemap and robots.txt spell out the same address.
  */
 export const SITE_HOST = 'my-listening-record.pages.dev'
+
+/** This version's code, where bug reports go */
+export const REPO = 'https://github.com/jasonmello/on-record'
