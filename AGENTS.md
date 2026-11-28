@@ -2,6 +2,8 @@
 
 Guidance for coding agents working in this repo. The [README](README.md) covers what the app does and the file layout; this file covers how to work on it.
 
+Before changing UI or text, read [DESIGN.md](DESIGN.md): tokens, components, motion, voice and poster rules.
+
 ## What this is
 
 My Listening Record is a client-only React 19 + Vite + TypeScript app that visualizes a Spotify Extended Streaming History export, an Apple Music privacy export or a Last.fm scrobble CSV (or any of them together). There is no backend. Data is parsed, aggregated and drawn entirely in the browser, and the built site's CSP sets `connect-src 'none'`.
