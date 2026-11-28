@@ -74,6 +74,7 @@ import { Tour, UpNext } from './Tour'
 import { TrackMenu, type Track } from './TrackMenu'
 import { Chapter, Segmented, Side } from './ui'
 import { Vinyl } from './Vinyl'
+import { Colophon } from './Colophon'
 
 /** The record's tracks. A function, so the titles come out in the page's language; the ids never change. */
 function tracks(): Track[] {
@@ -931,7 +932,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
                       {result.sources.includes('apple') && (
                         <li>
                           O suporte ao Apple Music está em beta. Se algo parecer errado,{' '}
-                          <a href="https://github.com/CarsonGodwin/on-record/issues" target="_blank" rel="noreferrer">
+                          <a href="https://github.com/jasonmello/on-record/issues" target="_blank" rel="noreferrer">
                             avise no GitHub
                           </a>{' '}
                           com estes detalhes.
@@ -1024,7 +1025,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
                       {result.sources.includes('apple') && (
                         <li>
                           Apple Music support is in beta. If something looks wrong,{' '}
-                          <a href="https://github.com/CarsonGodwin/on-record/issues" target="_blank" rel="noreferrer">
+                          <a href="https://github.com/jasonmello/on-record/issues" target="_blank" rel="noreferrer">
                             report it on GitHub
                           </a>{' '}
                           with these details.
@@ -1105,13 +1106,7 @@ export function Dashboard({ result, isSample, onReset }: Props) {
                     </ul>
                   )}
                 </details>
-                <p className="colophon">
-                  {tr('Proudly developed by Jason Mello. My Listening Record is open source.', 'Orgulhosamente desenvolvido por Jason Mello. O My Listening Record tem código aberto.')}{' '}
-                  <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
-                    {tr('Star it, report a bug or support it on GitHub', 'Dê uma estrela, avise sobre um erro ou apoie no GitHub')}
-                  </a>
-                  .
-                </p>
+                <Colophon />
                 <p className="disclaimer">
                   {isPt() ? (
                     <>

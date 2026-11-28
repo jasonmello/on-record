@@ -7,6 +7,7 @@ import { loadFiles, loadSample } from './data/load'
 import { detectLocale, isPt, LocaleContext, setLocale, tr, type Locale } from './lib/i18n'
 import { TUTORIAL } from './lib/pages'
 import type { LoadResult } from './types'
+import { Colophon } from './components/Colophon'
 
 // The dashboard (and its charting code) only downloads once there's data to show
 const Dashboard = lazy(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })))
@@ -263,7 +264,7 @@ function Page({ locale }: { locale: Locale }) {
           {pt ? (
             <>
               O suporte ao Apple Music é novo, e o arquivo da Apple muda entre versões. Se algo parecer errado,{' '}
-              <a href="https://github.com/CarsonGodwin/on-record/issues" target="_blank" rel="noreferrer">
+              <a href="https://github.com/jasonmello/on-record/issues" target="_blank" rel="noreferrer">
                 avise no GitHub
               </a>{' '}
               com o que aparece em Detalhes do carregamento (lá só aparecem nomes de arquivos e contagens, nunca o que você
@@ -272,7 +273,7 @@ function Page({ locale }: { locale: Locale }) {
           ) : (
             <>
               Apple Music support is new, and Apple’s export changes between versions. If something looks wrong,{' '}
-              <a href="https://github.com/CarsonGodwin/on-record/issues" target="_blank" rel="noreferrer">
+              <a href="https://github.com/jasonmello/on-record/issues" target="_blank" rel="noreferrer">
                 report it on GitHub
               </a>{' '}
               with what Load details says (it lists file names and counts, never your listening).
@@ -281,13 +282,7 @@ function Page({ locale }: { locale: Locale }) {
         </p>
       </details>
 
-      <p className="colophon">
-        {tr('Proudly developed by Jason Mello. My Listening Record is open source.', 'Orgulhosamente desenvolvido por Jason Mello. O My Listening Record é código aberto.')}{' '}
-        <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
-          {tr('Star it, report a bug or support it on GitHub', 'Dê uma estrela, avise de um erro ou apoie no GitHub')}
-        </a>
-        .
-      </p>
+      <Colophon />
 
       <p className="disclaimer">
         {tr(

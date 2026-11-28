@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { siApplemusic, siLastdotfm, siSpotify, siYoutubemusic, type SimpleIcon } from 'simple-icons'
 import { isPt, setLocale, tr, type Locale } from '../lib/i18n'
 import { TUTORIAL } from '../lib/pages'
+import { Colophon } from './Colophon'
 
 /*
  * How to get each app's listening data: the steps on the landing page (inside "How to get your
@@ -514,13 +515,7 @@ function Tutorial({ locale }: { locale: Locale }) {
         </section>
       </main>
 
-      <p className="colophon">
-        {tr('Proudly developed by Jason Mello. My Listening Record is open source.', 'Orgulhosamente desenvolvido por Jason Mello. O My Listening Record é código aberto.')}{' '}
-        <a href="https://github.com/CarsonGodwin/on-record" target="_blank" rel="noreferrer">
-          {tr('See the code on GitHub', 'Veja o código no GitHub')}
-        </a>
-        .
-      </p>
+      <Colophon />
     </div>
   )
   // Back to English, so a page rendered after this one in the same build starts where it expects
